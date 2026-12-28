@@ -255,7 +255,7 @@ def kiosk_view():
 
 
 def get_lan_ip() -> str:
-    """Lấy địa chỉ IP mạng LAN/Wi-Fi của Raspberry Pi để điện thoại quét truy cập được."""
+    """Lấy địa chỉ IP mạng LAN/Wi-Fi của Raspberry Pi để thiết bị khác truy cập được."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))
@@ -263,7 +263,47 @@ def get_lan_ip() -> str:
         s.close()
         return ip
     except Exception:
+        try:
+            out = subprocess.check_output(["hostname", "-I"], text=True, timeout=1.5).strip()
+            for token in out.split():
+                if "." in token and not token.startswith("127."):
+                    return token
+        except Exception:
+            pass
         return "127.0.0.1"
+
+
+def get_wifi_info() -> Dict[str, Any]:
+    """Lấy tên Wi-Fi (SSID) và địa chỉ IP hiện tại của Raspberry Pi."""
+    ssid = ""
+    try:
+        ssid = subprocess.check_output(["iwgetid", "-r"], text=True, timeout=1.5).strip()
+    except Exception:
+        pass
+    if not ssid:
+        try:
+            out = subprocess.check_output(
+                ["nmcli", "-t", "-f", "active,ssid", "dev", "wifi"], text=True, timeout=1.5
+            )
+            for line in out.splitlines():
+                if line.startswith("yes:"):
+                    ssid = line.split(":", 1)[1].strip()
+                    break
+        except Exception:
+            pass
+
+    ip = get_lan_ip()
+    connected = ip != "127.0.0.1"
+    base = f"http://{ip}:{Config.PORT}"
+    return {
+        "connected": connected,
+        "ssid": ssid or ("Mạng LAN" if connected else "Chưa có Wi-Fi"),
+        "ip": ip,
+        "port": Config.PORT,
+        "web_url": base,
+        "kiosk_url": f"{base}/kiosk",
+        "student_qr_url": f"{base}/student-qr",
+    }
 
 
 @app.route("/student-qr")
@@ -358,9 +398,15 @@ def system_status():
             "database": db.get_status(),
             "arduino": arduino.get_status(),
             "camera": pi_camera.get_status(),
+            "network": get_wifi_info(),
             "active_session": serialize_doc(active_sess) if active_sess else None,
         }
     )
+
+
+@app.route("/api/system/network")
+def system_network():
+    return jsonify({"ok": True, "network": get_wifi_info()})
 
 
 # ============================================================================

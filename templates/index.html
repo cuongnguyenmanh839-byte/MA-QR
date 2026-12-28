@@ -70,6 +70,13 @@
       </nav>
 
       <div class="sidebar-footer">
+        <div class="status-widget" onclick="copyLanUrl()" title="Nhấn để sao chép địa chỉ IP truy cập từ máy khác cùng Wi-Fi">
+          <div class="status-widget-head">
+            <span class="status-dot" id="sidebarWifiDot"></span>
+            <strong id="sidebarWifiSsid">Wi-Fi / IP Pi</strong>
+          </div>
+          <div class="status-widget-sub" id="sidebarWifiUrl">Đang lấy địa chỉ IP...</div>
+        </div>
         <div class="status-widget" onclick="switchTab('hardware')" title="Nhấn để quản lý kết nối Arduino Uno">
           <div class="status-widget-head">
             <span class="status-dot" id="sidebarUnoDot"></span>

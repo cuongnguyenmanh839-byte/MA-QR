@@ -44,7 +44,19 @@ async function syncKioskStatus() {
     const data = await res.json();
     updateSessionBar(data.active_session);
     updateUnoIndicators(data.arduino);
+    updateWifiPill(data.network);
   } catch (_) {}
+}
+
+function updateWifiPill(net) {
+  if (!net) return;
+  const dot = document.getElementById("kioskWifiDot");
+  const txt = document.getElementById("kioskWifiText");
+  if (!dot || !txt) return;
+  dot.className = `dot ${net.connected ? "green" : "amber"}`;
+  txt.textContent = net.connected
+    ? `Wi-Fi: ${net.ssid} • ${net.web_url}`
+    : "Chưa kết nối Wi-Fi (Chờ IP...)";
 }
 
 async function loadKioskStudents() {

@@ -268,6 +268,7 @@ async function syncSystemStatus() {
     const data = await apiFetch("/api/system/status");
     renderArduinoWidgets(data.arduino);
     renderDatabaseWidgets(data.database);
+    renderNetworkWidgets(data.network);
 
     const activeSess = data.active_session;
     const topSessText = document.getElementById("topSessionText");
@@ -279,6 +280,27 @@ async function syncSystemStatus() {
   } catch (err) {
     console.error("syncSystemStatus error:", err);
   }
+}
+
+let currentLanWebUrl = "";
+
+function renderNetworkWidgets(net) {
+  if (!net) return;
+  currentLanWebUrl = net.web_url || "";
+  const dot = document.getElementById("sidebarWifiDot");
+  const ssidEl = document.getElementById("sidebarWifiSsid");
+  const urlEl = document.getElementById("sidebarWifiUrl");
+  if (dot) dot.className = `status-dot ${net.connected ? "online" : "sim"}`;
+  if (ssidEl) ssidEl.textContent = net.connected ? `Wi-Fi: ${net.ssid}` : "Chưa có Wi-Fi";
+  if (urlEl) urlEl.textContent = net.connected ? net.web_url : "Chờ kết nối mạng...";
+}
+
+function copyLanUrl() {
+  if (!currentLanWebUrl) return;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(currentLanWebUrl).catch(() => {});
+  }
+  showToast(`Địa chỉ truy cập cùng Wi-Fi: ${currentLanWebUrl} (đã sao chép)`, "success");
 }
 
 function renderArduinoWidgets(uno) {
