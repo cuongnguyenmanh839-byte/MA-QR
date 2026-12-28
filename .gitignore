@@ -1,0 +1,18 @@
+# Python virtual environment & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Local runtime data & captured photos
+data/local_mongo_snapshot.json
+static/uploads/attendance/*.jpg
+static/uploads/attendance/*.png
+
+# OS / IDE files
+.DS_Store
+.vscode/
+.idea/
+*.log

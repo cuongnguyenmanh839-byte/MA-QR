@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICTU - Lấy Mã QR Sinh viên Nhanh</title>
+  <link rel="icon" type="image/png" href="/static/img/ictu-logo.png" />
+  <style>
+    :root {
+      --blue: #0066b3;
+      --navy: #003b70;
+      --sky: #ebf4fc;
+      --border: #d5e4f3;
+      --text: #0f172a;
+      --muted: #526277;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: linear-gradient(160deg, #003b70 0%, #0066b3 55%, #0284c7 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: var(--text);
+    }
+    .portal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 26px 24px;
+      box-shadow: 0 24px 50px rgba(0, 24, 52, 0.34);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand img {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px solid var(--sky);
+    }
+    .brand h1 { font-size: 17px; color: var(--navy); font-weight: 800; }
+    .brand p { font-size: 12.5px; color: var(--muted); }
+    .form-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0, 102, 179, 0.14); }
+    button {
+      padding: 11px 16px;
+      border-radius: 11px;
+      border: none;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: var(--navy); }
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .result {
+      display: none;
+      text-align: center;
+      background: #f8fbff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-top: 10px;
+    }
+    .result img {
+      width: 240px;
+      height: 240px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 14px;
+      border: 2px solid #c7ddf5;
+      margin: 10px 0;
+    }
+    .stu-name { font-size: 19px; font-weight: 800; color: var(--text); }
+    .stu-meta { font-size: 13px; color: var(--blue); font-weight: 600; margin-top: 3px; }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.45;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+      font-size: 12.5px;
+    }
+    .footer-links a { color: var(--blue); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="portal-card">
+    <div class="brand">
+      <img src="/static/img/ictu-logo.png" alt="Logo ICTU" />
+      <div>
+        <h1>Lấy Mã QR Điểm danh Nhanh</h1>
+        <p>Dành cho sinh viên ICTU quên mang thẻ QR giấy</p>
+      </div>
+    </div>
+
+    <form class="form-box" onsubmit="lookupStudentQr(event)">
+      <input type="text" id="mssvInput" placeholder="Nhập MSSV (VD: DTC225480201001)" required />
+      <button type="submit">Lấy QR</button>
+    </form>
+
+    <div class="error" id="errBox"></div>
+
+    <div class="result" id="resultBox">
+      <div class="stu-name" id="stuName"></div>
+      <div class="stu-meta" id="stuMeta"></div>
+      <img id="qrImg" src="" alt="Mã QR Sinh viên" />
+      <div class="hint">
+        Tăng độ sáng màn hình điện thoại và đưa mã QR này trước <strong>Camera Raspberry Pi</strong> để điểm danh tự động.
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <a href="/kiosk">← Màn hình Điểm danh Rời</a>
+      <a href="/">Trang Quản trị →</a>
+    </div>
+  </div>
+
+  <script>
+    async function lookupStudentQr(e) {
+      e.preventDefault();
+      const sid = document.getElementById("mssvInput").value.trim().toUpperCase();
+      const errBox = document.getElementById("errBox");
+      const resBox = document.getElementById("resultBox");
+      errBox.style.display = "none";
+      resBox.style.display = "none";
+
+      try {
+        const res = await fetch("/api/student-qr/lookup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ student_id: sid }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          errBox.textContent = data.error || "Không tìm thấy sinh viên.";
+          errBox.style.display = "block";
+          return;
+        }
+        document.getElementById("stuName").textContent = data.student.full_name;
+        document.getElementById("stuMeta").textContent = `${data.student.student_id} • Lớp ${data.student.class_name}`;
+        document.getElementById("qrImg").src = `${data.qr_url}?t=${Date.now()}`;
+        resBox.style.display = "block";
+      } catch (err) {
+        errBox.textContent = "Lỗi kết nối máy chủ.";
+        errBox.style.display = "block";
+      }
+    }
+  </script>
+</body>
+</html>

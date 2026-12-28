@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICTU Smart Attendance — Hệ thống Điểm danh Sinh viên QR Code</title>
+  <link rel="icon" type="image/png" href="/static/img/ictu-logo.png" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/vendor/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo-wrap">
+          <img src="/static/img/ictu-logo.png" alt="Logo ICTU" class="brand-logo" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">ICTU ATTENDANCE</div>
+          <div class="brand-sub">ĐH CNTT &amp; Truyền thông</div>
+        </div>
+      </div>
+
+      <div class="nav-section-label">QUẢN LÝ CHÍNH</div>
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="dashboard">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Tổng quan &amp; Thống kê</span>
+        </button>
+        <button class="nav-item" data-tab="scanner">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+          <span>Điểm danh QR &amp; Ảnh</span>
+        </button>
+        <button class="nav-item" data-tab="students">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Sinh viên &amp; Mã QR</span>
+        </button>
+        <button class="nav-item" data-tab="qr-history">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Lịch sử tạo mã QR</span>
+        </button>
+        <button class="nav-item" data-tab="sessions">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <span>Buổi học &amp; Vắng mặt</span>
+        </button>
+        <button class="nav-item" data-tab="history">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Lịch sử điểm danh</span>
+        </button>
+
+        <div class="nav-section-label mt-12">PHẦN CỨNG &amp; MÀN HÌNH RỜI</div>
+        <button class="nav-item" data-tab="hardware">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          <span>Trạng thái kết nối Uno</span>
+        </button>
+        <a class="nav-item nav-kiosk-link" href="/kiosk" target="_blank" rel="noopener">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Mở Màn hình Rời (Kiosk)</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-widget" onclick="switchTab('hardware')" title="Nhấn để quản lý kết nối Arduino Uno">
+          <div class="status-widget-head">
+            <span class="status-dot" id="sidebarUnoDot"></span>
+            <strong>Arduino Uno (USB)</strong>
+          </div>
+          <div class="status-widget-sub" id="sidebarUnoText">Đang kiểm tra...</div>
+        </div>
+        <div class="status-widget secondary" onclick="switchTab('hardware')" title="Trạng thái cơ sở dữ liệu MongoDB">
+          <div class="status-widget-head">
+            <span class="status-dot" id="sidebarDbDot"></span>
+            <strong>MongoDB</strong>
+          </div>
+          <div class="status-widget-sub" id="sidebarDbText">Đang kiểm tra...</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-area">
+      <!-- TOP HEADER -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle">Tổng quan &amp; Thống kê</h1>
+          <p id="pageSubtitle">Hệ thống điểm danh sinh viên tự động sử dụng mã QR Code, chụp ảnh minh chứng &amp; Arduino Uno</p>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-primary btn-sm kiosk-launch-btn" onclick="launchPiKioskScreen()" title="Mở ngay giao diện Kiosk toàn màn hình trên màn hình rời đang gắn vào Raspberry Pi">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            Hiển thị lên Màn hình Pi
+          </button>
+          <a href="/kiosk" target="_blank" rel="noopener" class="btn btn-outline btn-sm" title="Mở giao diện Kiosk trên tab trình duyệt hiện tại">Mở tab Kiosk</a>
+          <div class="pill pill-sync" id="topSyncPill" title="Trạng thái đồng bộ thời gian thực với màn hình rời">
+            <span class="pill-dot green"></span>
+            <span id="topSyncText">Đồng bộ trực tiếp</span>
+          </div>
+          <div class="pill pill-session" id="topSessionPill" onclick="switchTab('sessions')" title="Buổi học đang kích hoạt">
+            <span class="pill-dot blue"></span>
+            <span id="topSessionText">Chưa chọn buổi học</span>
+          </div>
+          <div class="pill pill-uno" id="topUnoPill" onclick="switchTab('hardware')" title="Trạng thái kết nối Arduino Uno">
+            <span class="pill-dot" id="topUnoDot"></span>
+            <span id="topUnoText">Uno: Đang kiểm tra</span>
+          </div>
+          <div class="clock-box" id="liveClock">--:--:--</div>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- TAB 1: DASHBOARD -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card primary">
+              <div class="kpi-top">
+                <div class="kpi-label">Tổng sinh viên</div>
+                <div class="kpi-icon blue">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiStudents">0</div>
+              <div class="kpi-foot">Đã cấp mã QR ký số HMAC-SHA256</div>
+            </div>
+            <div class="kpi-card success">
+              <div class="kpi-top">
+                <div class="kpi-label">Điểm danh Đúng giờ</div>
+                <div class="kpi-icon green">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiOnTime">0</div>
+              <div class="kpi-foot">Tỷ lệ đúng giờ: <strong id="kpiOnTimeRate">0%</strong></div>
+            </div>
+            <div class="kpi-card warning">
+              <div class="kpi-top">
+                <div class="kpi-label">Điểm danh Đi muộn</div>
+                <div class="kpi-icon amber">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiLate">0</div>
+              <div class="kpi-foot">Quá ngưỡng thời gian quy định</div>
+            </div>
+            <div class="kpi-card danger">
+              <div class="kpi-top">
+                <div class="kpi-label">Cảnh báo / Không hợp lệ</div>
+                <div class="kpi-icon red">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiInvalid">0</div>
+              <div class="kpi-foot">Trùng lặp: <strong id="kpiDuplicate">0</strong> lượt</div>
+            </div>
+          </div>
+
+          <div class="grid-2-1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Thống kê lịch sử điểm danh theo ngày</h3>
+                  <p class="card-sub">Phân loại số lượt quét Đúng giờ, Đi muộn và Không hợp lệ</p>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="loadDashboard()">Làm mới</button>
+              </div>
+              <div class="chart-box">
+                <canvas id="dailyChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Tỷ lệ trạng thái điểm danh</h3>
+                  <p class="card-sub">Tổng hợp toàn hệ thống</p>
+                </div>
+              </div>
+              <div class="chart-box chart-doughnut-box">
+                <canvas id="statusChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Lượt điểm danh gần nhất (Đồng bộ thời gian thực)</h3>
+                <p class="card-sub">Tự động cập nhật ngay khi sinh viên quét mã QR trên màn hình rời hoặc máy chủ</p>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-primary btn-sm" onclick="switchTab('scanner')">Quét QR ngay</button>
+                <button class="btn btn-outline btn-sm" onclick="switchTab('history')">Xem toàn bộ lịch sử</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ảnh</th>
+                    <th>Thời gian</th>
+                    <th>Buổi học</th>
+                    <th>MSSV</th>
+                    <th>Họ và tên</th>
+                    <th>Lớp</th>
+                    <th>Trạng thái</th>
+                    <th>Tín hiệu Uno</th>
+                  </tr>
+                </thead>
+                <tbody id="recentLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: LIVE QR SCANNER -->
+        <section class="tab-panel" id="tab-scanner">
+          <div class="grid-scanner">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Camera Raspberry Pi — Quét QR &amp; Chụp ảnh minh chứng</h3>
+                  <p class="card-sub">Kết nối trực tiếp USB Webcam trên Raspberry Pi (/dev/video0), tự động quét QR &amp; chụp ảnh</p>
+                </div>
+                <div class="btn-group">
+                  <button class="btn btn-outline btn-sm" onclick="launchPiKioskScreen()">Đẩy lên Màn hình Pi</button>
+                  <button class="btn btn-primary btn-sm hidden" id="btnStartCam" onclick="startCameraScanner()">Bật Camera Pi</button>
+                  <button class="btn btn-outline btn-sm" id="btnStopCam" onclick="stopCameraScanner()">Tạm dừng Camera</button>
+                </div>
+              </div>
+
+              <div class="session-banner" id="scannerSessionBanner">
+                <div>
+                  <div class="sb-label">Buổi học đang điểm danh</div>
+                  <div class="sb-title" id="scannerSessionTitle">Đang tải...</div>
+                </div>
+                <select id="scannerSessionSelect" class="form-select compact" onchange="onScannerSessionChange()"></select>
+              </div>
+
+              <div class="camera-stage">
+                <img id="adminPiStream" src="/api/camera/stream" alt="Live USB Camera Raspberry Pi" style="width:100%;height:340px;object-fit:cover;display:block;" />
+                <div id="qr-reader" class="hidden"></div>
+                <div id="cameraPlaceholder" class="camera-placeholder hidden">
+                  <div class="cam-icon-circle">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  </div>
+                  <p>Camera Raspberry Pi đang tạm dừng — nhấn <strong>"Bật Camera Pi"</strong> để tiếp tục</p>
+                </div>
+              </div>
+
+              <div class="scanner-tools">
+                <div class="tool-row">
+                  <label class="btn btn-outline btn-sm file-btn">
+                    Quét từ file ảnh QR
+                    <input type="file" id="qrImageInput" accept="image/*" hidden onchange="scanFromImageFile(event)" />
+                  </label>
+                  <button class="btn btn-warning btn-sm" onclick="openAdminFallbackModal()">Quên thẻ QR (Điểm danh MSSV + Chụp ảnh)</button>
+                  <a href="/student-qr" target="_blank" class="btn btn-outline btn-sm">Lấy QR trên điện thoại</a>
+                </div>
+                <div class="tool-row">
+                  <div class="manual-scan-box">
+                    <input type="text" id="manualQrInput" class="form-input" placeholder="Nhập hoặc dán chuỗi QR (VD: ICTU|V1|DTC...|...)" />
+                    <button class="btn btn-primary btn-sm" onclick="submitManualQr()">Xác thực</button>
+                  </div>
+                </div>
+
+                <div class="quick-demo-box">
+                  <div class="quick-demo-title">Bộ kiểm thử nhanh (Hỗ trợ trình diễn trước Hội đồng):</div>
+                  <div class="quick-demo-controls">
+                    <select id="quickStudentSelect" class="form-select"></select>
+                    <button class="btn btn-success btn-sm" onclick="quickTestScan('ON_TIME')">Quét Đúng giờ</button>
+                    <button class="btn btn-warning btn-sm" onclick="quickTestScan('LATE')">Quét Đi muộn (+22p)</button>
+                    <button class="btn btn-danger btn-sm" onclick="quickTestScan('INVALID')">Quét QR Giả mạo</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack-col">
+              <div class="card result-card" id="scanResultCard">
+                <div class="result-top-row">
+                  <div class="result-badge neutral" id="scanResultBadge">SẴN SÀNG QUÉT</div>
+                  <span class="security-chip">HMAC-SHA256</span>
+                </div>
+                <div class="result-split">
+                  <div class="result-photo-wrap hidden" id="scanPhotoWrap">
+                    <img id="scanCapturedImg" alt="Ảnh minh chứng" onclick="openPhotoModal(this.src, document.getElementById('scanResultTitle').textContent)" />
+                  </div>
+                  <div>
+                    <h3 id="scanResultTitle">Đưa mã QR sinh viên vào khung quét</h3>
+                    <p id="scanResultMsg" class="card-sub">Hệ thống xác thực chữ ký QR, đối chiếu thời gian, chụp ảnh minh chứng và gửi tín hiệu LED/Còi tới Arduino Uno.</p>
+                  </div>
+                </div>
+                <div class="result-meta hidden" id="scanResultMeta">
+                  <div><span>MSSV:</span> <strong id="resStudentId">-</strong></div>
+                  <div><span>Họ tên:</span> <strong id="resStudentName">-</strong></div>
+                  <div><span>Lớp:</span> <strong id="resStudentClass">-</strong></div>
+                  <div><span>Giờ quét:</span> <strong id="resScanClock">-</strong></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Trạng thái Arduino Uno &amp; Ngoại vi</h3>
+                    <p class="card-sub" id="scannerUnoModeText">Đang kiểm tra kết nối...</p>
+                  </div>
+                  <button class="btn btn-outline btn-sm" onclick="switchTab('hardware')">Cấu hình Uno</button>
+                </div>
+                <div class="hw-indicators">
+                  <div class="hw-bulb" id="scanLedGreen">
+                    <div class="bulb-circle green"></div>
+                    <span>LED Xanh (D8)</span>
+                  </div>
+                  <div class="hw-bulb" id="scanLedRed">
+                    <div class="bulb-circle red"></div>
+                    <span>LED Đỏ (D9)</span>
+                  </div>
+                  <div class="hw-bulb" id="scanBuzzer">
+                    <div class="bulb-circle buzzer">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                    </div>
+                    <span>Còi Buzzer (D10)</span>
+                  </div>
+                </div>
+                <div class="hw-signal-caption" id="scannerSignalCaption">Chờ tín hiệu điểm danh</div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h3>Vừa điểm danh trong buổi</h3>
+                </div>
+                <div class="mini-feed" id="sessionLiveFeed"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: STUDENTS & QR GENERATION -->
+        <section class="tab-panel" id="tab-students">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Quản lý Sinh viên &amp; Cấp mã QR riêng</h3>
+                <p class="card-sub">Hỗ trợ nhập hàng loạt từ CSV, tạo thẻ QR có logo ICTU và xuất file ZIP in cả lớp</p>
+              </div>
+              <div class="btn-group">
+                <a href="/api/students/import-template" class="btn btn-outline btn-sm">Tải mẫu CSV</a>
+                <label class="btn btn-outline btn-sm file-btn">
+                  Nhập CSV
+                  <input type="file" id="csvImportInput" accept=".csv" hidden onchange="importStudentsCsv(event)" />
+                </label>
+                <button class="btn btn-outline btn-sm" onclick="exportStudentsQrZip()">Tải bộ Thẻ QR (.ZIP)</button>
+                <button class="btn btn-primary btn-sm" onclick="openStudentModal()">+ Thêm sinh viên</button>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <input type="text" id="studentSearch" class="form-input" placeholder="Tìm theo MSSV, họ tên, lớp, email..." oninput="loadStudents()" />
+              <select id="studentClassFilter" class="form-select" onchange="loadStudents()">
+                <option value="">Tất cả các lớp</option>
+              </select>
+              <button class="btn btn-outline" onclick="loadStudents()">Làm mới</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>MSSV</th>
+                    <th>Họ và tên</th>
+                    <th>Lớp</th>
+                    <th>Khoa</th>
+                    <th>Email / SĐT</th>
+                    <th>Chuyên cần</th>
+                    <th class="text-right">Mã QR &amp; Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="studentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3B: QR GENERATION HISTORY -->
+        <section class="tab-panel" id="tab-qr-history">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Cấp lại mã QR nhanh &amp; Lưu lịch sử</h3>
+                <p class="card-sub">Mọi thao tác tạo mới, cấp lại hoặc tải thẻ QR sinh viên đều được ghi nhận đầy đủ vào cơ sở dữ liệu</p>
+              </div>
+            </div>
+            <div class="quick-demo-box">
+              <div class="quick-demo-controls">
+                <select id="qrGenStudentSelect" class="form-select"></select>
+                <input type="text" id="qrGenNoteInput" class="form-input" placeholder="Ghi chú (VD: Cấp lại thẻ QR bị mờ, in mới đầu kỳ...)" style="flex:1.2;" />
+                <button class="btn btn-primary btn-sm" onclick="regenerateQrForSelected()">Cấp lại mã QR &amp; Lưu lịch sử</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Lịch sử tạo &amp; cấp phát mã QR sinh viên</h3>
+                <p class="card-sub">Theo dõi thời điểm khởi tạo, cấp lại và tải thẻ QR của từng sinh viên ICTU</p>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-outline btn-sm" onclick="exportQrHistoryCsv()">Xuất CSV lịch sử QR</button>
+                <button class="btn btn-outline btn-sm" onclick="loadQrHistory()">Làm mới</button>
+              </div>
+            </div>
+
+            <div class="filter-bar wrap">
+              <input type="text" id="qrHistSearch" class="form-input" placeholder="Tìm MSSV, họ tên, lớp, chuỗi QR..." oninput="loadQrHistory()" />
+              <select id="qrHistActionFilter" class="form-select" onchange="loadQrHistory()">
+                <option value="">Tất cả thao tác</option>
+                <option value="CREATE">Tạo mã QR mới</option>
+                <option value="REGENERATE">Cấp lại mã QR</option>
+                <option value="DOWNLOAD_CARD">Tải thẻ QR ICTU</option>
+                <option value="DOWNLOAD_QR">Tải ảnh mã QR</option>
+                <option value="MOBILE_LOOKUP">Lấy QR qua điện thoại</option>
+              </select>
+              <input type="date" id="qrHistDateFrom" class="form-input compact" onchange="loadQrHistory()" title="Từ ngày" />
+              <input type="date" id="qrHistDateTo" class="form-input compact" onchange="loadQrHistory()" title="Đến ngày" />
+              <button class="btn btn-outline btn-sm" onclick="resetQrHistoryFilters()">Đặt lại</button>
+            </div>
+
+            <div class="summary-strip" id="qrHistorySummaryStrip"></div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Thời gian tạo</th>
+                    <th>MSSV</th>
+                    <th>Họ và tên</th>
+                    <th>Lớp</th>
+                    <th>Thao tác</th>
+                    <th>Định dạng</th>
+                    <th>Chuỗi mã QR</th>
+                    <th>Ghi chú</th>
+                    <th class="text-right">Xem / Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="qrHistoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: SESSIONS & ABSENT ROSTER -->
+        <section class="tab-panel" id="tab-sessions">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Quản lý Buổi học &amp; Đối chiếu Vắng mặt</h3>
+                <p class="card-sub">Thiết lập giờ bắt đầu, giới hạn đúng giờ và xem chi tiết sinh viên Có mặt / Đi muộn / Vắng mặt</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openSessionModal()">+ Tạo buổi học mới</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mã buổi</th>
+                    <th>Học phần</th>
+                    <th>Lớp / Phòng</th>
+                    <th>Ngày &amp; Giờ bắt đầu</th>
+                    <th>Đúng giờ</th>
+                    <th>Thống kê</th>
+                    <th>Trạng thái</th>
+                    <th class="text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="sessionsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: ATTENDANCE HISTORY -->
+        <section class="tab-panel" id="tab-history">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Lịch sử điểm danh chi tiết (Kèm ảnh minh chứng)</h3>
+                <p class="card-sub">Tra cứu, đối chiếu ảnh chụp khi quét mã QR và xuất báo cáo Excel / CSV chuẩn ICTU</p>
+              </div>
+              <div class="btn-group">
+                <button class="btn btn-success btn-sm" onclick="exportHistory('excel')">Xuất Excel (.xlsx)</button>
+                <button class="btn btn-outline btn-sm" onclick="exportHistory('csv')">Xuất CSV</button>
+              </div>
+            </div>
+
+            <div class="filter-bar wrap">
+              <input type="text" id="histSearch" class="form-input" placeholder="Tìm MSSV, họ tên, môn học..." oninput="loadHistory()" />
+              <select id="histSessionFilter" class="form-select" onchange="loadHistory()">
+                <option value="">Tất cả buổi học</option>
+              </select>
+              <select id="histStatusFilter" class="form-select" onchange="loadHistory()">
+                <option value="">Tất cả trạng thái</option>
+                <option value="ON_TIME">Đúng giờ</option>
+                <option value="LATE">Đi muộn</option>
+                <option value="DUPLICATE">Đã điểm danh</option>
+                <option value="INVALID">Không hợp lệ</option>
+              </select>
+              <input type="date" id="histDateFrom" class="form-input compact" onchange="loadHistory()" title="Từ ngày" />
+              <input type="date" id="histDateTo" class="form-input compact" onchange="loadHistory()" title="Đến ngày" />
+              <button class="btn btn-outline btn-sm" onclick="resetHistoryFilters()">Đặt lại</button>
+            </div>
+
+            <div class="summary-strip" id="historySummaryStrip"></div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Ảnh</th>
+                    <th>Thời gian quét</th>
+                    <th>Buổi học / Học phần</th>
+                    <th>MSSV</th>
+                    <th>Họ và tên</th>
+                    <th>Lớp</th>
+                    <th>Trạng thái</th>
+                    <th>Muộn</th>
+                    <th>Nguồn quét</th>
+                    <th>Uno</th>
+                    <th>Ghi chú</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: ARDUINO UNO & HARDWARE CONNECTION -->
+        <section class="tab-panel" id="tab-hardware">
+          <div class="uno-hero-banner" id="unoHeroBanner">
+            <div class="uno-hero-left">
+              <div class="uno-hero-icon" id="unoHeroIcon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+              </div>
+              <div>
+                <div class="uno-hero-kicker">TRẠNG THÁI KẾT NỐI VI ĐIỀU KHIỂN ARDUINO UNO</div>
+                <h2 id="unoHeroTitle">Đang kiểm tra kết nối Arduino Uno...</h2>
+                <p id="unoHeroSub">Hệ thống tự động nhận diện cổng COM / ttyACM / ttyUSB và tự động kết nối ngay khi cắm cáp USB.</p>
+              </div>
+            </div>
+            <div class="uno-hero-actions">
+              <label class="switch-pill" title="Tự động quét và kết nối khi cắm Arduino Uno">
+                <input type="checkbox" id="autoConnectToggle" checked onchange="toggleAutoConnect(this.checked)" />
+                <span class="switch-slider"></span>
+                <span>Tự động nhận diện cổng COM</span>
+              </label>
+              <button class="btn btn-primary" id="btnAutoConnectUno" onclick="autoConnectArduino()">Tự động dò &amp; Kết nối Uno</button>
+            </div>
+          </div>
+
+          <div class="grid-2 mt-20">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Thông số kết nối USB Serial (Arduino Uno)</h3>
+                  <p class="card-sub">Theo dõi cổng COM tự động nhận diện hoặc chọn cổng kết nối thủ công</p>
+                </div>
+                <span class="badge" id="hwStatusBadge">Đang kiểm tra</span>
+              </div>
+
+              <div class="uno-status-panel" id="unoStatusPanel">
+                <div class="uno-stat-row"><span>Trạng thái hiện tại:</span><strong id="hwConnText">-</strong></div>
+                <div class="uno-stat-row"><span>Cổng COM / USB Serial:</span><strong id="hwPortText">Chưa chọn</strong></div>
+                <div class="uno-stat-row"><span>Chế độ kết nối:</span><strong id="hwSourceText">Tự động nhận diện</strong></div>
+                <div class="uno-stat-row"><span>Tốc độ truyền (Baud):</span><strong id="hwBaudText">9600 bps</strong></div>
+                <div class="uno-stat-row"><span>Phản hồi Firmware:</span><strong id="hwFirmwareText">-</strong></div>
+                <div class="uno-stat-row"><span>Thời điểm kết nối / Quét gần nhất:</span><strong id="hwConnAtText">-</strong></div>
+              </div>
+
+              <div class="form-grid-2 mt-16">
+                <div class="form-group">
+                  <label>Chọn cổng COM / USB thủ công</label>
+                  <div class="input-with-btn">
+                    <select id="serialPortSelect" class="form-select"></select>
+                    <button class="btn btn-outline btn-sm" onclick="loadSerialPorts()">Quét cổng</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Tốc độ Baud</label>
+                  <select id="serialBaudSelect" class="form-select">
+                    <option value="9600" selected>9600 bps (Mặc định)</option>
+                    <option value="115200">115200 bps</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="btn-group mt-16">
+                <button class="btn btn-primary btn-sm" id="btnConnectUno" onclick="connectArduino()">Kết nối thủ công</button>
+                <button class="btn btn-danger btn-sm" id="btnDisconnectUno" onclick="disconnectArduino()">Ngắt kết nối</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('PING')">Gửi PING</button>
+              </div>
+              <div class="error-inline hidden" id="hwErrorBox"></div>
+
+              <div class="mt-20">
+                <div class="sub-table-title">Danh sách cổng COM / USB Serial phát hiện trên máy tính</div>
+                <div class="table-wrap">
+                  <table class="data-table compact">
+                    <thead>
+                      <tr>
+                        <th>Cổng COM / Device</th>
+                        <th>Thiết bị</th>
+                        <th>Nhận diện</th>
+                        <th class="text-right">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="detectedPortsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Kiểm tra LED Xanh, LED Đỏ &amp; Còi Buzzer</h3>
+                  <p class="card-sub">Gửi lệnh trực tiếp tới Arduino Uno (hoặc mô phỏng trực quan khi chưa cắm mạch)</p>
+                </div>
+              </div>
+
+              <div class="hw-indicators large">
+                <div class="hw-bulb" id="hwLedGreen">
+                  <div class="bulb-circle green"></div>
+                  <strong>LED Xanh</strong>
+                  <small>Chân D8 (Đúng giờ)</small>
+                </div>
+                <div class="hw-bulb" id="hwLedRed">
+                  <div class="bulb-circle red"></div>
+                  <strong>LED Đỏ</strong>
+                  <small>Chân D9 (Muộn / Lỗi)</small>
+                </div>
+                <div class="hw-bulb" id="hwBuzzer">
+                  <div class="bulb-circle buzzer">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  </div>
+                  <strong>Còi Buzzer</strong>
+                  <small>Chân D10 (Âm báo)</small>
+                </div>
+              </div>
+              <div class="hw-signal-caption" id="hwSignalCaption">Chờ tín hiệu điều khiển</div>
+
+              <div class="test-btn-grid mt-16">
+                <button class="btn btn-success btn-sm" onclick="sendHardwareCommand('ON_TIME')">Tín hiệu Đúng giờ</button>
+                <button class="btn btn-warning btn-sm" onclick="sendHardwareCommand('LATE')">Tín hiệu Đi muộn</button>
+                <button class="btn btn-danger btn-sm" onclick="sendHardwareCommand('INVALID')">Tín hiệu Không hợp lệ</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_GREEN')">Test LED Xanh</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_RED')">Test LED Đỏ</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_BUZZER')">Test Còi Buzzer</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('OFF')">Tắt tất cả</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2 mt-20">
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Sơ đồ đấu nối phần cứng Arduino Uno</h3>
+                    <p class="card-sub">Firmware: <code>arduino/qr_attendance_uno/qr_attendance_uno.ino</code></p>
+                  </div>
+                </div>
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Linh kiện</th>
+                      <th>Chân Arduino Uno</th>
+                      <th>Ghi chú đấu nối</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>LED Xanh lá</strong></td><td><code>D8</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
+                    <tr><td><strong>LED Đỏ</strong></td><td><code>D9</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
+                    <tr><td><strong>Còi Buzzer 5V</strong></td><td><code>D10</code> &amp; <code>GND</code></td><td>Chân (+) nối D10, chân (-) nối GND (Passive/Active)</td></tr>
+                    <tr><td><strong>Kết nối máy tính</strong></td><td>Cổng <code>USB-B</code></td><td>Giao tiếp Serial 9600 bps (tự động nhận diện cổng COM)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h3>Kết nối Cơ sở dữ liệu MongoDB</h3>
+                    <p class="card-sub" id="dbStatusDesc">Đang kiểm tra...</p>
+                  </div>
+                  <span class="badge" id="dbStatusBadge">...</span>
+                </div>
+                <div class="input-with-btn">
+                  <input type="text" id="mongoUriInput" class="form-input" placeholder="mongodb://localhost:27017/" />
+                  <button class="btn btn-primary btn-sm" onclick="reconnectMongo()">Kết nối lại</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Nhật ký giao tiếp USB Serial (TX / RX)</h3>
+                  <p class="card-sub">Theo dõi gói tin truyền giữa Python và Arduino Uno</p>
+                </div>
+                <button class="btn btn-outline btn-sm" onclick="loadHardwareStatus()">Làm mới</button>
+              </div>
+              <div class="serial-console" id="serialConsole"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT STUDENT -->
+  <div class="modal-backdrop hidden" id="studentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Thêm sinh viên mới</h3>
+        <button class="modal-close" onclick="closeModal('studentModal')">✕</button>
+      </div>
+      <form id="studentForm" onsubmit="saveStudent(event)">
+        <input type="hidden" id="stuEditMode" value="0" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Mã sinh viên (MSSV) *</label>
+            <input type="text" id="stuId" class="form-input" required placeholder="VD: DTC225480201020" />
+          </div>
+          <div class="form-group">
+            <label>Họ và tên *</label>
+            <input type="text" id="stuName" class="form-input" required placeholder="Nguyễn Văn A" />
+          </div>
+          <div class="form-group">
+            <label>Lớp *</label>
+            <input type="text" id="stuClass" class="form-input" required placeholder="CNTT K21A" />
+          </div>
+          <div class="form-group">
+            <label>Khoa</label>
+            <input type="text" id="stuFaculty" class="form-input" value="Công nghệ thông tin" />
+          </div>
+          <div class="form-group">
+            <label>Email ICTU</label>
+            <input type="email" id="stuEmail" class="form-input" placeholder="sv@ictu.edu.vn" />
+          </div>
+          <div class="form-group">
+            <label>Số điện thoại</label>
+            <input type="text" id="stuPhone" class="form-input" placeholder="09xxxxxxxx" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('studentModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu &amp; Tạo mã QR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: VIEW QR CARD -->
+  <div class="modal-backdrop hidden" id="qrModal">
+    <div class="modal modal-qr">
+      <div class="modal-header">
+        <h3 id="qrModalTitle">Thẻ QR Sinh viên ICTU</h3>
+        <button class="modal-close" onclick="closeModal('qrModal')">✕</button>
+      </div>
+      <div class="qr-preview-body">
+        <img id="qrCardPreviewImg" src="" alt="Thẻ QR ICTU" class="qr-card-img" />
+        <div class="qr-payload-box">
+          <span>Chuỗi xác thực QR (Ký số HMAC-SHA256):</span>
+          <code id="qrPayloadCode"></code>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a id="btnDownloadRawQr" href="#" class="btn btn-outline" download>Tải mã QR (.png)</a>
+        <a id="btnDownloadCardQr" href="#" class="btn btn-primary" download>Tải Thẻ QR ICTU (.png)</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE SESSION -->
+  <div class="modal-backdrop hidden" id="sessionModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Tạo buổi học / Ca điểm danh mới</h3>
+        <button class="modal-close" onclick="closeModal('sessionModal')">✕</button>
+      </div>
+      <form id="sessionForm" onsubmit="saveSession(event)">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Mã buổi học</label>
+            <input type="text" id="sessCode" class="form-input" placeholder="Tự động nếu để trống" />
+          </div>
+          <div class="form-group">
+            <label>Tên học phần *</label>
+            <input type="text" id="sessCourse" class="form-input" required placeholder="VD: Hệ thống nhúng & IoT" />
+          </div>
+          <div class="form-group">
+            <label>Lớp học phần *</label>
+            <input type="text" id="sessClass" class="form-input" required placeholder="VD: CNTT K21A" />
+          </div>
+          <div class="form-group">
+            <label>Giảng viên</label>
+            <input type="text" id="sessLecturer" class="form-input" placeholder="TS. Nguyễn Văn Hùng" />
+          </div>
+          <div class="form-group">
+            <label>Phòng học</label>
+            <input type="text" id="sessRoom" class="form-input" value="C5-302" />
+          </div>
+          <div class="form-group">
+            <label>Ngày học</label>
+            <input type="date" id="sessDate" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Giờ bắt đầu</label>
+            <input type="time" id="sessStartTime" class="form-input" />
+          </div>
+          <div class="form-group">
+            <label>Giới hạn đúng giờ (phút)</label>
+            <input type="number" id="sessOnTimeLimit" class="form-input" value="15" min="1" max="120" />
+          </div>
+        </div>
+        <label class="checkbox-row mt-12">
+          <input type="checkbox" id="sessActivateNow" checked />
+          <span>Kích hoạt buổi học này &amp; đồng bộ ngay xuống Màn hình Rời (Kiosk)</span>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('sessionModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Tạo buổi học</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION ROSTER (CÓ MẶT / ĐI MUỘN / VẮNG MẶT) -->
+  <div class="modal-backdrop hidden" id="rosterModal">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="rosterModalTitle">Báo cáo Chuyên cần &amp; Sinh viên Vắng mặt</h3>
+          <p class="card-sub" id="rosterModalSub"></p>
+        </div>
+        <button class="modal-close" onclick="closeModal('rosterModal')">✕</button>
+      </div>
+      <div class="summary-strip" id="rosterSummaryStrip"></div>
+      <div class="roster-grid">
+        <div>
+          <h4 class="roster-col-title green">Có mặt (Đúng giờ &amp; Đi muộn)</h4>
+          <div class="roster-list" id="rosterPresentList"></div>
+        </div>
+        <div>
+          <h4 class="roster-col-title red">Vắng mặt (Chưa quét QR)</h4>
+          <div class="roster-list" id="rosterAbsentList"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeModal('rosterModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FALLBACK CHECKIN (QUÊN THẺ QR -> NHẬP MSSV + CHỤP ẢNH PI CAMERA) -->
+  <div class="modal-backdrop hidden" id="adminFallbackModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>Điểm danh dự phòng — Sinh viên quên thẻ QR</h3>
+          <p class="card-sub">Nhập MSSV &amp; lý do; hệ thống sẽ tự động chụp ảnh từ Camera Raspberry Pi để chống điểm danh hộ</p>
+        </div>
+        <button class="modal-close" onclick="closeModal('adminFallbackModal')">✕</button>
+      </div>
+      <form onsubmit="submitAdminFallback(event)">
+        <div class="form-group">
+          <label>Mã sinh viên (MSSV) *</label>
+          <input type="text" id="adminFallbackMssv" class="form-input" list="adminStudentDatalist" required placeholder="Nhập hoặc chọn MSSV (VD: DTC225480201004)" />
+          <datalist id="adminStudentDatalist"></datalist>
+        </div>
+        <div class="form-group mt-12">
+          <label>Lý do không quét thẻ QR</label>
+          <select id="adminFallbackReason" class="form-select">
+            <option value="Quên mang thẻ QR">Quên mang thẻ QR</option>
+            <option value="Thẻ QR bị mờ / rách">Thẻ QR bị mờ / rách</option>
+            <option value="Chưa được cấp thẻ QR">Chưa được cấp thẻ QR</option>
+            <option value="Điện thoại hết pin không mở được QR">Điện thoại hết pin không mở được QR</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('adminFallbackModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Chụp ảnh Camera &amp; Điểm danh ngay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PHOTO PROOF LIGHTBOX -->
+  <div class="modal-backdrop hidden" id="photoModal">
+    <div class="modal modal-qr">
+      <div class="modal-header">
+        <h3 id="photoModalTitle">Ảnh minh chứng điểm danh</h3>
+        <button class="modal-close" onclick="closeModal('photoModal')">✕</button>
+      </div>
+      <div class="qr-preview-body">
+        <img id="photoModalImg" src="" alt="Ảnh minh chứng" class="qr-card-img" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" onclick="closeModal('photoModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden canvas for webcam photo capture -->
+  <canvas id="adminSnapshotCanvas" class="hidden"></canvas>
+
+  <!-- TOAST -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
