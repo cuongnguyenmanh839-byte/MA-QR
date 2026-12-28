@@ -84,7 +84,9 @@ body {
 .kh-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .kh-pill {
@@ -387,6 +389,8 @@ body {
 .k-btn-success { background: var(--success); color: #ffffff; }
 .k-btn-warning { background: var(--warning); color: #ffffff; }
 .k-btn-warning:hover { background: #b45309; }
+.k-btn-danger { background: var(--danger); color: #ffffff; }
+.k-btn-danger:hover { background: #b91c1c; }
 .k-btn-outline { background: #ffffff; color: var(--ictu-navy); border-color: var(--border); }
 .k-btn-outline:hover { background: var(--ictu-sky); }
 
