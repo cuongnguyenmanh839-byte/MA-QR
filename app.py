@@ -273,6 +273,9 @@ def get_lan_ip() -> str:
         return "127.0.0.1"
 
 
+PORT_80_ACTIVE = False
+
+
 def get_wifi_info() -> Dict[str, Any]:
     """Lấy tên Wi-Fi (SSID) và địa chỉ IP hiện tại của Raspberry Pi."""
     ssid = ""
@@ -294,12 +297,13 @@ def get_wifi_info() -> Dict[str, Any]:
 
     ip = get_lan_ip()
     connected = ip != "127.0.0.1"
-    base = f"http://{ip}:{Config.PORT}"
+    base = f"http://{ip}" if PORT_80_ACTIVE else f"http://{ip}:{Config.PORT}"
     return {
         "connected": connected,
         "ssid": ssid or ("Mạng LAN" if connected else "Chưa có Wi-Fi"),
         "ip": ip,
-        "port": Config.PORT,
+        "port": 80 if PORT_80_ACTIVE else Config.PORT,
+        "port_80_active": PORT_80_ACTIVE,
         "web_url": base,
         "kiosk_url": f"{base}/kiosk",
         "student_qr_url": f"{base}/student-qr",
@@ -314,18 +318,17 @@ def student_qr_portal():
 
 @app.route("/api/student-qr/portal-info")
 def student_qr_portal_info():
-    lan_ip = get_lan_ip()
-    url = f"http://{lan_ip}:{Config.PORT}/student-qr"
-    return jsonify({"ok": True, "url": url, "lan_ip": lan_ip})
+    net = get_wifi_info()
+    return jsonify({"ok": True, "url": net["student_qr_url"], "lan_ip": net["ip"]})
 
 
 @app.route("/api/student-qr/portal-qr")
 def student_qr_portal_qr():
-    """Tạo ảnh mã QR chứa link http://<IP-Pi>:5000/student-qr để sinh viên quét bằng điện thoại."""
+    """Tạo ảnh mã QR chứa link http://<IP-Pi>/student-qr để sinh viên quét bằng điện thoại."""
     import qrcode
 
-    lan_ip = get_lan_ip()
-    url = f"http://{lan_ip}:{Config.PORT}/student-qr"
+    net = get_wifi_info()
+    url = net["student_qr_url"]
     qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=2)
     qr.add_data(url)
     qr.make(fit=True)
@@ -1802,7 +1805,27 @@ def arduino_test():
     return jsonify(res)
 
 
+def _start_port80_listener_if_permitted() -> None:
+    """Tự động mở thêm cổng 80 nếu Python đã được cấp quyền (chỉ cần gõ IP không cần :5000)."""
+    global PORT_80_ACTIVE
+    if Config.PORT == 80:
+        PORT_80_ACTIVE = True
+        return
+    try:
+        from werkzeug.serving import make_server
+        import threading
+
+        srv80 = make_server(Config.HOST, 80, app, threaded=True)
+        PORT_80_ACTIVE = True
+        t = threading.Thread(target=srv80.serve_forever, daemon=True)
+        t.start()
+        print(" * Port 80 active: có thể truy cập trực tiếp bằng địa chỉ IP (không cần :5000)")
+    except OSError:
+        PORT_80_ACTIVE = False
+
+
 if __name__ == "__main__":
     # Tự động khởi động USB Webcam trên Raspberry Pi để cả màn hình rời và Web hiển thị ngay
     pi_camera.start()
+    _start_port80_listener_if_permitted()
     app.run(host=Config.HOST, port=Config.PORT, debug=Config.DEBUG, threaded=True)
