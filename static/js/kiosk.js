@@ -306,6 +306,20 @@ function closeFallbackModal() {
   document.getElementById("kioskFallbackModal").classList.add("hidden");
 }
 
+async function openMobileQrModal() {
+  document.getElementById("kioskPortalQrImg").src = `/api/student-qr/portal-qr?t=${Date.now()}`;
+  document.getElementById("kioskMobileQrModal").classList.remove("hidden");
+  try {
+    const res = await fetch("/api/student-qr/portal-info");
+    const data = await res.json();
+    document.getElementById("kioskPortalUrlText").textContent = data.url || "";
+  } catch (_) {}
+}
+
+function closeMobileQrModal() {
+  document.getElementById("kioskMobileQrModal").classList.add("hidden");
+}
+
 async function submitKioskFallback(event) {
   event.preventDefault();
   const sid = document.getElementById("kioskFallbackMssv").value.trim().toUpperCase();

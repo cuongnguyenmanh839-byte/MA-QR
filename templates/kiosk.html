@@ -87,7 +87,7 @@
             <button class="k-btn k-btn-primary hidden" id="btnKioskStart" onclick="startKioskCamera()">Bật Camera Pi</button>
             <button class="k-btn k-btn-outline" id="btnKioskStop" onclick="stopKioskCamera()">Tạm dừng Camera</button>
             <button class="k-btn k-btn-warning" onclick="openFallbackModal()">Quên thẻ QR? Điểm danh MSSV</button>
-            <a href="/student-qr" target="_blank" class="k-btn k-btn-outline" style="text-decoration:none;">Lấy QR di động</a>
+            <button class="k-btn k-btn-outline" onclick="openMobileQrModal()">Lấy QR di động</button>
           </div>
           <div class="kc-right">
             <select id="kioskDemoStudent" class="k-select" title="Chọn sinh viên để kiểm thử nhanh"></select>
@@ -184,6 +184,27 @@
           <button type="submit" class="k-btn k-btn-primary">Chụp ảnh Camera &amp; Điểm danh ngay</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MÃ QR MỞ CỔNG LẤY QR TRÊN ĐIỆN THOẠI (KHÔNG RỜI KHỎI MÀN HÌNH KIOSK) -->
+  <div class="k-modal-backdrop hidden" id="kioskMobileQrModal">
+    <div class="k-modal" style="text-align:center;">
+      <div class="k-modal-head" style="text-align:left;">
+        <div>
+          <h3>Quét để lấy Mã QR Sinh viên trên Điện thoại</h3>
+          <p>Dùng camera điện thoại quét mã QR bên dưới (cùng Wi-Fi với Raspberry Pi) để mở thẻ QR của bạn</p>
+        </div>
+        <button class="k-modal-close" onclick="closeMobileQrModal()">✕</button>
+      </div>
+      <div style="padding:10px 0;">
+        <img id="kioskPortalQrImg" src="/api/student-qr/portal-qr" alt="QR Cổng di động" style="width:230px;height:230px;border-radius:14px;border:2px solid #cbd5e1;padding:8px;background:#fff;" />
+        <div style="margin-top:10px;font-size:13px;font-weight:700;color:#004c8c;" id="kioskPortalUrlText">Đang tải đường dẫn...</div>
+        <div style="margin-top:4px;font-size:12px;color:#64748b;">Sau khi mở mã QR trên điện thoại, hãy đưa điện thoại vào Camera Kiosk để điểm danh.</div>
+      </div>
+      <div class="k-modal-foot" style="justify-content:center;">
+        <button type="button" class="k-btn k-btn-primary" onclick="closeMobileQrModal()">Đóng &amp; Quay lại Camera</button>
+      </div>
     </div>
   </div>
 

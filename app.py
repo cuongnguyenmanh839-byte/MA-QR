@@ -2,6 +2,7 @@ import base64
 import csv
 import io
 import os
+import socket
 import subprocess
 import uuid
 import zipfile
@@ -176,21 +177,70 @@ def kiosk_view():
     return render_template("kiosk.html")
 
 
+def get_lan_ip() -> str:
+    """Lấy địa chỉ IP mạng LAN/Wi-Fi của Raspberry Pi để điện thoại quét truy cập được."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
 @app.route("/student-qr")
 def student_qr_portal():
     """Cổng sinh viên tra cứu & hiển thị nhanh mã QR trên điện thoại khi quên mang thẻ giấy."""
     return render_template("student_qr.html")
 
 
+@app.route("/api/student-qr/portal-info")
+def student_qr_portal_info():
+    lan_ip = get_lan_ip()
+    url = f"http://{lan_ip}:{Config.PORT}/student-qr"
+    return jsonify({"ok": True, "url": url, "lan_ip": lan_ip})
+
+
+@app.route("/api/student-qr/portal-qr")
+def student_qr_portal_qr():
+    """Tạo ảnh mã QR chứa link http://<IP-Pi>:5000/student-qr để sinh viên quét bằng điện thoại."""
+    import qrcode
+
+    lan_ip = get_lan_ip()
+    url = f"http://{lan_ip}:{Config.PORT}/student-qr"
+    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=2)
+    qr.add_data(url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#003E73", back_color="#FFFFFF").convert("RGB")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return send_file(buf, mimetype="image/png")
+
+
 @app.route("/api/student-qr/lookup", methods=["POST"])
 def student_qr_lookup():
     data = request.get_json(silent=True) or {}
-    sid = (data.get("student_id") or "").strip().upper()
-    if not sid:
-        return jsonify({"ok": False, "error": "Vui lòng nhập Mã sinh viên (MSSV)."}), 400
-    student = db.students.find_one({"student_id": sid})
+    keyword = (data.get("student_id") or "").strip()
+    if not keyword:
+        return jsonify({"ok": False, "error": "Vui lòng nhập Mã sinh viên (MSSV) hoặc Họ tên."}), 400
+
+    # Tìm chính xác theo MSSV trước, sau đó tìm gần đúng theo MSSV hoặc Họ tên
+    student = db.students.find_one({"student_id": keyword.upper()})
     if not student:
-        return jsonify({"ok": False, "error": f"Không tìm thấy sinh viên có MSSV {sid} trong hệ thống."}), 404
+        student = db.students.find_one(
+            {
+                "$or": [
+                    {"student_id": {"$regex": keyword, "$options": "i"}},
+                    {"full_name": {"$regex": keyword, "$options": "i"}},
+                ]
+            }
+        )
+    if not student:
+        return jsonify({"ok": False, "error": f"Không tìm thấy sinh viên khớp với '{keyword}' trong hệ thống."}), 404
+
+    sid = student["student_id"]
     record_qr_generation(
         student,
         action="MOBILE_LOOKUP",
