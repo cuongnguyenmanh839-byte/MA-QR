@@ -109,23 +109,23 @@ def _draw_linear_gradient(img: Image.Image, box: Tuple[int, int, int, int], c1: 
 
 
 def generate_qr_image_bytes(student_id: str, with_logo: bool = True) -> bytes:
-    """Tạo ảnh PNG mã QR sắc nét với màu xanh ICTU và logo tròn ở trung tâm."""
+    """Tạo ảnh PNG mã QR độ tương phản cao, viền quiet-zone chuẩn để Camera quét cực nhạy."""
     payload = build_qr_payload(student_id)
     qr = qrcode.QRCode(
         version=None,
         error_correction=qrcode.constants.ERROR_CORRECT_H,
         box_size=12,
-        border=2,
+        border=4,
     )
     qr.add_data(payload)
     qr.make(fit=True)
 
-    qr_img = qr.make_image(fill_color="#003E73", back_color="#FFFFFF").convert("RGBA")
+    qr_img = qr.make_image(fill_color="#001F3F", back_color="#FFFFFF").convert("RGBA")
 
     if with_logo:
         qr_w, qr_h = qr_img.size
-        badge_size = int(min(qr_w, qr_h) * 0.24)
-        badge = _make_circular_logo(badge_size, border_px=max(4, badge_size // 14))
+        badge_size = int(min(qr_w, qr_h) * 0.19)
+        badge = _make_circular_logo(badge_size, border_px=max(4, badge_size // 12))
         if badge is not None:
             pos = ((qr_w - badge_size) // 2, (qr_h - badge_size) // 2)
             qr_img.paste(badge, pos, badge)
