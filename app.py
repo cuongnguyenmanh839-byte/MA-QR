@@ -9,12 +9,14 @@ import zipfile
 from datetime import datetime
 from typing import Any, Dict
 
+from functools import wraps
 from bson import ObjectId
-from flask import Flask, Response, jsonify, render_template, request, send_file, stream_with_context
+from flask import Flask, Response, jsonify, redirect, render_template, request, send_file, session, stream_with_context, url_for
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from backend.camera_service import PiCameraService
 from backend.database import DatabaseManager
@@ -31,6 +33,7 @@ from config import Config
 
 app = Flask(__name__)
 app.config["JSON_AS_ASCII"] = False
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "ICTU-ATTENDANCE-SESSION-SECRET-2026")
 
 UPLOAD_PHOTO_DIR = os.path.join(Config.BASE_DIR, "static", "uploads", "attendance")
 os.makedirs(UPLOAD_PHOTO_DIR, exist_ok=True)
@@ -166,9 +169,83 @@ def save_attendance_photo(photo_base64: str | None, student_id: str) -> str:
         return ""
 
 
+def get_current_user() -> Dict[str, Any] | None:
+    u = session.get("user")
+    if not u or not isinstance(u, dict):
+        return None
+    return u
+
+
+def login_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not get_current_user():
+            if request.path.startswith("/api/"):
+                return jsonify({"ok": False, "error": "Vui lòng đăng nhập để tiếp tục."}), 401
+            return redirect(url_for("login_page"))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = get_current_user()
+        if not user:
+            return jsonify({"ok": False, "error": "Vui lòng đăng nhập để thực hiện thao tác này."}), 401
+        if user.get("role") != "ADMIN":
+            return jsonify({"ok": False, "error": "Chỉ tài khoản Quản trị viên (ADMIN) mới có quyền thực hiện thao tác này."}), 403
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+@app.route("/login")
+def login_page():
+    if get_current_user():
+        return redirect(url_for("index"))
+    return render_template("login.html")
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def api_login():
+    data = request.get_json(silent=True) or {}
+    username = (data.get("username") or "").strip().lower()
+    password = data.get("password") or ""
+    if not username or not password:
+        return jsonify({"ok": False, "error": "Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu."}), 400
+
+    user_doc = db.users.find_one({"username": username})
+    if not user_doc or not check_password_hash(user_doc.get("password_hash", ""), password):
+        return jsonify({"ok": False, "error": "Tên đăng nhập hoặc mật khẩu không chính xác."}), 401
+    if not user_doc.get("active", True):
+        return jsonify({"ok": False, "error": "Tài khoản này đang bị tạm khóa. Liên hệ Admin."}), 403
+
+    user_info = {
+        "username": user_doc["username"],
+        "full_name": user_doc.get("full_name", user_doc["username"]),
+        "role": user_doc.get("role", "USER"),
+        "department": user_doc.get("department", ""),
+    }
+    session["user"] = user_info
+    return jsonify({"ok": True, "user": user_info})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def api_logout():
+    session.pop("user", None)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/auth/me", methods=["GET"])
+def api_me():
+    user = get_current_user()
+    return jsonify({"authenticated": bool(user), "user": user})
+
+
 @app.route("/")
+@login_required
 def index():
-    return render_template("index.html")
+    return render_template("index.html", current_user=get_current_user())
 
 
 @app.route("/kiosk")
@@ -382,6 +459,7 @@ def list_students():
 
 
 @app.route("/api/students", methods=["POST"])
+@admin_required
 def create_student():
     data = request.get_json(silent=True) or {}
     student_id = (data.get("student_id") or "").strip().upper()
@@ -535,6 +613,7 @@ def update_student(student_id: str):
 
 
 @app.route("/api/students/<student_id>", methods=["DELETE"])
+@admin_required
 def delete_student(student_id: str):
     sid = student_id.strip().upper()
     res = db.students.delete_one({"student_id": sid})
@@ -663,6 +742,7 @@ def get_qr_history():
 
 
 @app.route("/api/qr-history/<log_id>", methods=["DELETE"])
+@admin_required
 def delete_qr_history_log(log_id: str):
     deleted = 0
     try:
@@ -1174,6 +1254,7 @@ def get_attendance_history():
 
 
 @app.route("/api/attendance/history/<log_id>", methods=["DELETE"])
+@admin_required
 def delete_history_log(log_id: str):
     deleted = 0
     try:
@@ -1187,7 +1268,206 @@ def delete_history_log(log_id: str):
     if deleted == 0:
         return jsonify({"ok": False, "error": "Không tìm thấy bản ghi lịch sử."}), 404
     db.persist_if_local()
+    event_bus.publish("attendance_reset", {"log_id": log_id})
     return jsonify({"ok": True})
+
+
+@app.route("/api/attendance/session/<session_code>/student/<student_id>", methods=["DELETE"])
+@admin_required
+def reset_student_session_attendance(session_code: str, student_id: str):
+    """Xóa lượt điểm danh của 1 sinh viên trong buổi học để sinh viên quét điểm danh lại."""
+    code = session_code.strip().upper()
+    sid = student_id.strip().upper()
+    res = db.attendance_logs.delete_many({"session_code": code, "student_id": sid})
+    db.persist_if_local()
+    event_bus.publish("attendance_reset", {"session_code": code, "student_id": sid})
+    return jsonify({"ok": True, "deleted_count": res.deleted_count, "message": f"Đã xóa {res.deleted_count} lượt quét của {sid} trong buổi {code}. Sinh viên có thể quét lại ngay!"})
+
+
+@app.route("/api/attendance/session/<session_code>/reset", methods=["DELETE"])
+@admin_required
+def reset_entire_session_attendance(session_code: str):
+    """Xóa toàn bộ lượt điểm danh của 1 buổi học để điểm danh lại từ đầu."""
+    code = session_code.strip().upper()
+    res = db.attendance_logs.delete_many({"session_code": code})
+    db.persist_if_local()
+    event_bus.publish("attendance_reset", {"session_code": code})
+    return jsonify({"ok": True, "deleted_count": res.deleted_count, "message": f"Đã xóa toàn bộ {res.deleted_count} lượt điểm danh của buổi {code}."})
+
+
+# ============================================================================
+# API CÀI ĐẶT THỜI GIAN ĐIỂM DANH (ADMIN)
+# ============================================================================
+@app.route("/api/settings/time", methods=["GET"])
+@login_required
+def get_time_settings():
+    cfg = db.settings.find_one({"key": "attendance_config"}) or {
+        "default_on_time_limit_minutes": 15,
+        "default_late_limit_minutes": 60,
+        "capture_photo_enabled": True,
+    }
+    active_sess = get_active_session()
+    sessions_list = [serialize_doc(s) for s in db.sessions.find({}).sort("created_at", DESCENDING)]
+    return jsonify(
+        {
+            "ok": True,
+            "config": serialize_doc(cfg),
+            "active_session": serialize_doc(active_sess) if active_sess else None,
+            "sessions": sessions_list,
+        }
+    )
+
+
+@app.route("/api/settings/time", methods=["PUT"])
+@admin_required
+def update_time_settings():
+    data = request.get_json(silent=True) or {}
+    user = get_current_user() or {}
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    # 1. Cập nhật thời gian cho buổi học được chọn (hoặc buổi đang mở)
+    session_code = (data.get("session_code") or "").strip().upper()
+    updated_sess = None
+    if session_code:
+        sess_updates: Dict[str, Any] = {}
+        if data.get("date"):
+            sess_updates["date"] = str(data["date"]).strip()
+        if data.get("start_time"):
+            sess_updates["start_time"] = str(data["start_time"]).strip()
+        if data.get("on_time_limit_minutes") is not None:
+            sess_updates["on_time_limit_minutes"] = max(1, int(data["on_time_limit_minutes"]))
+        if data.get("late_limit_minutes") is not None:
+            sess_updates["late_limit_minutes"] = max(1, int(data["late_limit_minutes"]))
+        if sess_updates:
+            db.sessions.update_one({"session_code": session_code}, {"$set": sess_updates})
+            doc = db.sessions.find_one({"session_code": session_code})
+            if doc:
+                updated_sess = serialize_doc(doc)
+
+    # 2. Cập nhật cấu hình mặc định hệ thống
+    cfg_updates = {
+        "default_on_time_limit_minutes": max(1, int(data.get("default_on_time_limit_minutes") or 15)),
+        "default_late_limit_minutes": max(1, int(data.get("default_late_limit_minutes") or 60)),
+        "capture_photo_enabled": bool(data.get("capture_photo_enabled", True)),
+        "updated_at": now_str,
+        "updated_by": user.get("username", "admin"),
+    }
+    db.settings.update_one({"key": "attendance_config"}, {"$set": cfg_updates}, upsert=True)
+    db.persist_if_local()
+
+    active_sess = get_active_session()
+    event_bus.publish("session_updated", {"active_session": serialize_doc(active_sess) if active_sess else None})
+
+    return jsonify(
+        {
+            "ok": True,
+            "message": "Đã lưu cài đặt thời gian điểm danh & đồng bộ ngay xuống Màn hình Rời!",
+            "session": updated_sess,
+            "config": cfg_updates,
+        }
+    )
+
+
+# ============================================================================
+# API QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN (ADMIN / USER)
+# ============================================================================
+@app.route("/api/users", methods=["GET"])
+@admin_required
+def list_users():
+    docs = list(db.users.find({}).sort("created_at", 1))
+    users = []
+    for d in docs:
+        item = serialize_doc(d)
+        item.pop("password_hash", None)
+        users.append(item)
+    return jsonify({"ok": True, "users": users})
+
+
+@app.route("/api/users", methods=["POST"])
+@admin_required
+def create_user():
+    data = request.get_json(silent=True) or {}
+    username = (data.get("username") or "").strip().lower()
+    password = data.get("password") or ""
+    full_name = (data.get("full_name") or "").strip()
+    role = (data.get("role") or "USER").strip().upper()
+    department = (data.get("department") or "ICTU").strip()
+
+    if not username or not password or not full_name:
+        return jsonify({"ok": False, "error": "Vui lòng nhập đầy đủ Tên đăng nhập, Mật khẩu và Họ tên."}), 400
+    if len(password) < 4:
+        return jsonify({"ok": False, "error": "Mật khẩu phải có ít nhất 4 ký tự."}), 400
+    if role not in ("ADMIN", "USER"):
+        role = "USER"
+
+    doc = {
+        "username": username,
+        "password_hash": generate_password_hash(password),
+        "full_name": full_name,
+        "role": role,
+        "department": department,
+        "active": True,
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    try:
+        db.users.insert_one(doc)
+        db.persist_if_local()
+    except DuplicateKeyError:
+        return jsonify({"ok": False, "error": f"Tên đăng nhập '{username}' đã tồn tại."}), 409
+
+    out = serialize_doc(doc)
+    out.pop("password_hash", None)
+    return jsonify({"ok": True, "user": out}), 201
+
+
+@app.route("/api/users/<username>", methods=["PUT"])
+@admin_required
+def update_user(username: str):
+    uname = username.strip().lower()
+    existing = db.users.find_one({"username": uname})
+    if not existing:
+        return jsonify({"ok": False, "error": "Không tìm thấy tài khoản."}), 404
+
+    data = request.get_json(silent=True) or {}
+    cur = get_current_user() or {}
+    updates: Dict[str, Any] = {}
+    if data.get("full_name"):
+        updates["full_name"] = str(data["full_name"]).strip()
+    if data.get("department") is not None:
+        updates["department"] = str(data["department"]).strip()
+    if data.get("role") in ("ADMIN", "USER"):
+        if uname == cur.get("username") and data["role"] != "ADMIN":
+            return jsonify({"ok": False, "error": "Không thể tự hạ quyền tài khoản Admin đang đăng nhập."}), 400
+        updates["role"] = data["role"]
+    if "active" in data:
+        if uname == cur.get("username") and not bool(data["active"]):
+            return jsonify({"ok": False, "error": "Không thể tự khóa tài khoản đang đăng nhập."}), 400
+        updates["active"] = bool(data["active"])
+    if data.get("password"):
+        if len(str(data["password"])) < 4:
+            return jsonify({"ok": False, "error": "Mật khẩu mới phải có ít nhất 4 ký tự."}), 400
+        updates["password_hash"] = generate_password_hash(str(data["password"]))
+
+    if updates:
+        db.users.update_one({"username": uname}, {"$set": updates})
+        db.persist_if_local()
+    updated = serialize_doc(db.users.find_one({"username": uname}))
+    updated.pop("password_hash", None)
+    return jsonify({"ok": True, "user": updated})
+
+
+@app.route("/api/users/<username>", methods=["DELETE"])
+@admin_required
+def delete_user(username: str):
+    uname = username.strip().lower()
+    cur = get_current_user() or {}
+    if uname == cur.get("username"):
+        return jsonify({"ok": False, "error": "Không thể xóa tài khoản đang đăng nhập."}), 400
+    res = db.users.delete_one({"username": uname})
+    if res.deleted_count == 0:
+        return jsonify({"ok": False, "error": "Không tìm thấy tài khoản."}), 404
+    db.persist_if_local()
+    return jsonify({"ok": True, "deleted": uname})
 
 
 @app.route("/api/attendance/export/csv")

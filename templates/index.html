@@ -50,7 +50,15 @@
           <span>Lịch sử điểm danh</span>
         </button>
 
-        <div class="nav-section-label mt-12">PHẦN CỨNG &amp; MÀN HÌNH RỜI</div>
+        <div class="nav-section-label mt-12">HỆ THỐNG &amp; PHẦN CỨNG</div>
+        <button class="nav-item admin-only" data-tab="time-settings">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 15 15"/><path d="M16.5 3.5l2 2"/></svg>
+          <span>Cài đặt Thời gian</span>
+        </button>
+        <button class="nav-item admin-only" data-tab="users">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Tài khoản &amp; Phân quyền</span>
+        </button>
         <button class="nav-item" data-tab="hardware">
           <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
           <span>Trạng thái kết nối Uno</span>
@@ -106,6 +114,11 @@
             <span id="topUnoText">Uno: Đang kiểm tra</span>
           </div>
           <div class="clock-box" id="liveClock">--:--:--</div>
+          <div class="pill" style="cursor:default;background:#f8fafc;" title="Tài khoản đang đăng nhập">
+            <span class="badge {{ 'on_time' if current_user and current_user.role == 'ADMIN' else 'info' }}" style="padding:2px 7px;font-size:10.5px;">{{ current_user.role if current_user else 'USER' }}</span>
+            <strong style="font-size:12.5px;">{{ current_user.username if current_user else '' }}</strong>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="logoutAccount()" title="Đăng xuất khỏi hệ thống">Đăng xuất</button>
         </div>
       </header>
 
@@ -328,7 +341,11 @@
 
               <div class="card">
                 <div class="card-header">
-                  <h3>Vừa điểm danh trong buổi</h3>
+                  <div>
+                    <h3>Vừa điểm danh trong buổi</h3>
+                    <p class="card-sub">Admin có thể bấm "Điểm danh lại" nếu sinh viên quét nhầm/lỗi</p>
+                  </div>
+                  <button class="btn btn-outline btn-sm admin-only" onclick="resetCurrentSessionAttendance()" title="Xóa toàn bộ lượt quét buổi học đang chọn để điểm danh lại từ đầu">Reset buổi này</button>
                 </div>
                 <div class="mini-feed" id="sessionLiveFeed"></div>
               </div>
@@ -533,6 +550,107 @@
                   </tr>
                 </thead>
                 <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5B: TIME SETTINGS (ADMIN ONLY) -->
+        <section class="tab-panel" id="tab-time-settings">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Điều chỉnh Thời gian điểm danh theo Buổi học</h3>
+                  <p class="card-sub">Admin có thể cập nhật nhanh giờ bắt đầu, ngưỡng Đúng giờ / Đi muộn và đồng bộ ngay xuống Màn hình Rời</p>
+                </div>
+              </div>
+              <form onsubmit="saveTimeSettings(event)">
+                <div class="form-group">
+                  <label>Chọn buổi học cần điều chỉnh thời gian</label>
+                  <select id="tsSessionSelect" class="form-select" onchange="onTimeSettingSessionSelect()"></select>
+                </div>
+                <div class="form-grid-2 mt-12">
+                  <div class="form-group">
+                    <label>Ngày điểm danh</label>
+                    <input type="date" id="tsDate" class="form-input" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Giờ bắt đầu điểm danh</label>
+                    <div class="input-with-btn">
+                      <input type="time" id="tsStartTime" class="form-input" required />
+                      <button type="button" class="btn btn-outline btn-sm" onclick="setStartTimeToNow()">Đặt = Hiện tại</button>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>Thời gian cho phép Đúng giờ (phút)</label>
+                    <input type="number" id="tsOnTimeLimit" class="form-input" min="1" max="180" value="15" required />
+                  </div>
+                  <div class="form-group">
+                    <label>Giới hạn Đi muộn tối đa (phút)</label>
+                    <input type="number" id="tsLateLimit" class="form-input" min="5" max="300" value="60" required />
+                  </div>
+                </div>
+                <div class="btn-group mt-16">
+                  <button type="submit" class="btn btn-primary">Lưu cài đặt &amp; Đồng bộ Kiosk</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="resetSelectedTimeSession()">Xóa lượt quét buổi này để test lại</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Cấu hình mặc định toàn hệ thống</h3>
+                  <p class="card-sub">Áp dụng làm giá trị mặc định khi tạo buổi học mới và chụp ảnh minh chứng</p>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Đúng giờ mặc định (phút)</label>
+                  <input type="number" id="tsDefaultOnTime" class="form-input" min="1" max="120" value="15" />
+                </div>
+                <div class="form-group">
+                  <label>Đi muộn tối đa mặc định (phút)</label>
+                  <input type="number" id="tsDefaultLate" class="form-input" min="5" max="240" value="60" />
+                </div>
+              </div>
+              <label class="checkbox-row mt-16">
+                <input type="checkbox" id="tsCapturePhoto" checked />
+                <span>Tự động chụp ảnh minh chứng từ Camera Raspberry Pi khi điểm danh</span>
+              </label>
+              <div class="uno-status-panel mt-16">
+                <div class="uno-stat-row"><span>Cập nhật lần cuối:</span><strong id="tsUpdatedAt">---</strong></div>
+                <div class="uno-stat-row"><span>Người cập nhật:</span><strong id="tsUpdatedBy">admin</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5C: USER MANAGEMENT & RBAC (ADMIN ONLY) -->
+        <section class="tab-panel" id="tab-users">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Quản lý Tài khoản &amp; Phân quyền (Admin / User)</h3>
+                <p class="card-sub">Cấp tài khoản đăng nhập cho giảng viên/trợ giảng, phân quyền ADMIN (toàn quyền) hoặc USER (xem &amp; điểm danh)</p>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="openUserModal()">+ Tạo tài khoản mới</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ và tên</th>
+                    <th>Đơn vị / Khoa</th>
+                    <th>Vai trò (Phân quyền)</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th class="text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -893,6 +1011,48 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outline" onclick="closeModal('adminFallbackModal')">Hủy</button>
           <button type="submit" class="btn btn-primary">Chụp ảnh Camera &amp; Điểm danh ngay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT USER -->
+  <div class="modal-backdrop hidden" id="userModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="userModalTitle">Tạo tài khoản mới</h3>
+        <button class="modal-close" onclick="closeModal('userModal')">✕</button>
+      </div>
+      <form onsubmit="saveUserAccount(event)">
+        <input type="hidden" id="usrEditMode" value="0" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label>Tên đăng nhập *</label>
+            <input type="text" id="usrUsername" class="form-input" required placeholder="VD: gv_hung" />
+          </div>
+          <div class="form-group">
+            <label>Họ và tên *</label>
+            <input type="text" id="usrFullName" class="form-input" required placeholder="TS. Nguyễn Văn Hùng" />
+          </div>
+          <div class="form-group">
+            <label>Mật khẩu <span id="usrPassHint">*</span></label>
+            <input type="password" id="usrPassword" class="form-input" placeholder="Nhập mật khẩu (≥ 4 ký tự)" />
+          </div>
+          <div class="form-group">
+            <label>Phân quyền (Vai trò)</label>
+            <select id="usrRole" class="form-select">
+              <option value="USER">USER (Giảng viên — Xem &amp; Điểm danh)</option>
+              <option value="ADMIN">ADMIN (Quản trị viên — Toàn quyền)</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label>Đơn vị / Khoa</label>
+            <input type="text" id="usrDept" class="form-input" value="Khoa Công nghệ thông tin" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeModal('userModal')">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu tài khoản</button>
         </div>
       </form>
     </div>

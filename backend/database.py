@@ -20,7 +20,7 @@ class DatabaseManager:
       lưu trữ lịch sử đầy đủ.
     """
 
-    COLLECTIONS = ("students", "sessions", "attendance_logs", "qr_generation_logs")
+    COLLECTIONS = ("students", "sessions", "attendance_logs", "qr_generation_logs", "users", "settings")
 
     def __init__(self) -> None:
         self._lock = threading.RLock()
@@ -65,6 +65,7 @@ class DatabaseManager:
             self.db.attendance_logs.create_index([("session_code", ASCENDING), ("student_id", ASCENDING)])
             self.db.qr_generation_logs.create_index([("created_at", DESCENDING)])
             self.db.qr_generation_logs.create_index([("student_id", ASCENDING)])
+            self.db.users.create_index([("username", ASCENDING)], unique=True)
         except PyMongoError:
             pass
 
@@ -115,6 +116,14 @@ class DatabaseManager:
     @property
     def qr_generation_logs(self):
         return self.db.qr_generation_logs
+
+    @property
+    def users(self):
+        return self.db.users
+
+    @property
+    def settings(self):
+        return self.db.settings
 
     def get_status(self) -> Dict[str, Any]:
         return {

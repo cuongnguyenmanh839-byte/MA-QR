@@ -1,14 +1,17 @@
 from datetime import datetime, timedelta
 
+from werkzeug.security import generate_password_hash
+
 from backend.database import DatabaseManager
 from backend.qr_service import build_qr_payload
 
 
 def seed_initial_data(db: DatabaseManager) -> None:
     """
-    Khởi tạo dữ liệu mẫu sinh viên ICTU, buổi học và lịch sử điểm danh phong phú
-    nếu cơ sở dữ liệu đang trống.
+    Khởi tạo dữ liệu mẫu sinh viên ICTU, buổi học, lịch sử điểm danh,
+    lịch sử tạo QR và tài khoản phân quyền (Admin / User).
     """
+    _seed_users_and_settings_if_empty(db)
     if db.students.count_documents({}) > 0:
         _seed_qr_generation_history_if_empty(db)
         return
@@ -252,3 +255,50 @@ def _seed_qr_generation_history_if_empty(db: DatabaseManager) -> None:
 
     db.qr_generation_logs.insert_many(qr_logs)
     db.persist_if_local()
+
+
+def _seed_users_and_settings_if_empty(db: DatabaseManager) -> None:
+    """Khởi tạo tài khoản phân quyền Admin / User và cấu hình thời gian mặc định."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    changed = False
+
+    if db.users.count_documents({}) == 0:
+        db.users.insert_many(
+            [
+                {
+                    "username": "admin",
+                    "password_hash": generate_password_hash("admin123"),
+                    "full_name": "Quản trị viên Hệ thống (Admin)",
+                    "role": "ADMIN",
+                    "department": "Phòng Đào tạo — ICTU",
+                    "active": True,
+                    "created_at": now_str,
+                },
+                {
+                    "username": "giangvien",
+                    "password_hash": generate_password_hash("123456"),
+                    "full_name": "Giảng viên Điểm danh (User)",
+                    "role": "USER",
+                    "department": "Khoa Công nghệ thông tin",
+                    "active": True,
+                    "created_at": now_str,
+                },
+            ]
+        )
+        changed = True
+
+    if db.settings.count_documents({"key": "attendance_config"}) == 0:
+        db.settings.insert_one(
+            {
+                "key": "attendance_config",
+                "default_on_time_limit_minutes": 15,
+                "default_late_limit_minutes": 60,
+                "capture_photo_enabled": True,
+                "updated_at": now_str,
+                "updated_by": "admin",
+            }
+        )
+        changed = True
+
+    if changed:
+        db.persist_if_local()

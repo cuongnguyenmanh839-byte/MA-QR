@@ -109,6 +109,8 @@ function connectSseSync() {
       if (msg.type === "session_updated") {
         updateSessionBar(msg.data.active_session);
         loadKioskRecent();
+      } else if (msg.type === "attendance_reset") {
+        loadKioskRecent();
       } else if (msg.type === "arduino_updated") {
         updateUnoIndicators(msg.data.arduino);
       } else if (msg.type === "attendance_scan") {

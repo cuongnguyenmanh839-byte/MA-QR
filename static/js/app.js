@@ -27,6 +27,14 @@ const TAB_META = {
     title: "Lịch sử điểm danh",
     subtitle: "Tra cứu, lọc lịch sử điểm danh chi tiết và xuất báo cáo Excel / CSV",
   },
+  "time-settings": {
+    title: "Cài đặt Thời gian điểm danh",
+    subtitle: "Thiết lập giờ bắt đầu, ngưỡng Đúng giờ / Đi muộn cho từng buổi học và đồng bộ xuống Màn hình Rời",
+  },
+  users: {
+    title: "Quản lý Tài khoản & Phân quyền",
+    subtitle: "Cấp tài khoản đăng nhập và phân quyền Admin (Toàn quyền) / User (Giảng viên)",
+  },
   hardware: {
     title: "Trạng thái kết nối Arduino Uno",
     subtitle: "Tự động nhận diện cổng COM/USB Serial, điều khiển LED Xanh, LED Đỏ, Còi Buzzer và MongoDB",
@@ -48,17 +56,40 @@ let lastScannedQr = "";
 let lastScannedAt = 0;
 let cachedStudents = [];
 let cachedSessions = [];
+let cachedUsers = [];
+let currentUser = null;
 
 // ==========================================================================
 // INITIALIZATION
 // ==========================================================================
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+  await loadCurrentUser();
   initNavigation();
   startClock();
   refreshAllData();
   connectAdminSse();
   setInterval(syncSystemStatus, 6000);
 });
+
+async function loadCurrentUser() {
+  try {
+    const res = await apiFetch("/api/auth/me");
+    if (!res.authenticated) {
+      window.location.href = "/login";
+      return;
+    }
+    currentUser = res.user;
+    const isAdmin = currentUser && currentUser.role === "ADMIN";
+    document.querySelectorAll(".admin-only").forEach((el) => {
+      el.classList.toggle("hidden", !isAdmin);
+    });
+  } catch (_) {}
+}
+
+async function logoutAccount() {
+  await apiFetch("/api/auth/logout", { method: "POST" });
+  window.location.href = "/login";
+}
 
 function connectAdminSse() {
   const syncText = document.getElementById("topSyncText");
@@ -81,6 +112,11 @@ function connectAdminSse() {
           loadSessions();
         } else if (msg.type === "session_updated") {
           syncSystemStatus();
+          loadSessions();
+        } else if (msg.type === "attendance_reset") {
+          loadDashboard();
+          loadSessionLiveFeed();
+          loadHistory();
           loadSessions();
         } else if (msg.type === "arduino_updated") {
           if (msg.data.arduino) renderArduinoWidgets(msg.data.arduino);
@@ -143,6 +179,12 @@ function switchTab(tabId) {
   if (tabId === "history") {
     loadSessions();
     loadHistory();
+  }
+  if (tabId === "time-settings") {
+    loadTimeSettings();
+  }
+  if (tabId === "users") {
+    loadUsers();
   }
   if (tabId === "hardware") {
     loadSerialPorts();
@@ -678,6 +720,7 @@ async function loadSessionLiveFeed() {
       feed.innerHTML = `<div style="color:#64748b;font-size:13px;text-align:center;padding:12px;">Chưa có lượt quét nào trong buổi này</div>`;
       return;
     }
+    const isAdmin = currentUser && currentUser.role === "ADMIN";
     feed.innerHTML = data.logs
       .map(
         (lg) => `
@@ -686,7 +729,14 @@ async function loadSessionLiveFeed() {
             <strong>${escapeHtml(lg.full_name)}</strong>
             <div style="font-size:11.5px;color:#64748b;">${escapeHtml(lg.student_id)} • ${escapeHtml(lg.scan_clock)}</div>
           </div>
-          ${renderStatusBadge(lg.status)}
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${renderStatusBadge(lg.status)}
+            ${
+              isAdmin && lg.student_id && lg.student_id !== "UNKNOWN"
+                ? `<button class="btn btn-outline btn-sm" style="padding:3px 7px;font-size:11px;" title="Xóa lượt quét này để sinh viên điểm danh lại" onclick="resetStudentInSession('${escapeHtml(lg.session_code)}','${escapeHtml(lg.student_id)}')">Điểm danh lại</button>`
+                : ""
+            }
+          </div>
         </div>`
       )
       .join("");
@@ -1487,6 +1537,272 @@ async function reconnectMongo() {
         : "MongoDB chưa khả dụng — đang sử dụng chế độ Local MongoDB tương thích.",
       res.database.connected_to_mongodb ? "success" : "warning"
     );
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+// ==========================================================================
+// RESET / XÓA LƯỢT ĐIỂM DANH ĐỂ ĐIỂM DANH LẠI
+// ==========================================================================
+async function resetStudentInSession(sessionCode, studentId) {
+  if (!confirm(`Xóa lượt điểm danh của ${studentId} trong buổi ${sessionCode} để điểm danh lại?`)) return;
+  try {
+    const res = await apiFetch(`/api/attendance/session/${encodeURIComponent(sessionCode)}/student/${encodeURIComponent(studentId)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      showToast(res.message || "Đã xóa lượt quét. Sinh viên có thể quét lại ngay!", "success");
+      loadSessionLiveFeed();
+      loadDashboard();
+      loadHistory();
+      loadSessions();
+    } else {
+      showToast(res.error || "Không có quyền thực hiện.", "danger");
+    }
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function resetCurrentSessionAttendance() {
+  const code = document.getElementById("scannerSessionSelect")?.value;
+  if (!code) return;
+  if (!confirm(`Xóa TOÀN BỘ lượt điểm danh của buổi ${code} để điểm danh lại từ đầu?`)) return;
+  try {
+    const res = await apiFetch(`/api/attendance/session/${encodeURIComponent(code)}/reset`, { method: "DELETE" });
+    if (res.ok) {
+      showToast(res.message, "success");
+      loadSessionLiveFeed();
+      loadDashboard();
+      loadHistory();
+      loadSessions();
+    } else {
+      showToast(res.error || "Không có quyền thực hiện.", "danger");
+    }
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+// ==========================================================================
+// TAB 5B: CÀI ĐẶT THỜI GIAN ĐIỂM DANH (ADMIN)
+// ==========================================================================
+let timeSettingsSessions = [];
+
+async function loadTimeSettings() {
+  try {
+    const data = await apiFetch("/api/settings/time");
+    timeSettingsSessions = data.sessions || [];
+    const sel = document.getElementById("tsSessionSelect");
+    if (sel) {
+      sel.innerHTML = timeSettingsSessions
+        .map(
+          (s) =>
+            `<option value="${escapeHtml(s.session_code)}">${escapeHtml(s.session_code)} — ${escapeHtml(s.course_name)} (${escapeHtml(s.class_name)})${s.status === "ACTIVE" ? " [ĐANG MỞ]" : ""}</option>`
+        )
+        .join("");
+      if (data.active_session) {
+        sel.value = data.active_session.session_code;
+      }
+      onTimeSettingSessionSelect();
+    }
+
+    const cfg = data.config || {};
+    document.getElementById("tsDefaultOnTime").value = cfg.default_on_time_limit_minutes || 15;
+    document.getElementById("tsDefaultLate").value = cfg.default_late_limit_minutes || 60;
+    document.getElementById("tsCapturePhoto").checked = cfg.capture_photo_enabled !== false;
+    document.getElementById("tsUpdatedAt").textContent = cfg.updated_at || "---";
+    document.getElementById("tsUpdatedBy").textContent = cfg.updated_by || "admin";
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+function onTimeSettingSessionSelect() {
+  const code = document.getElementById("tsSessionSelect")?.value;
+  const sess = timeSettingsSessions.find((s) => s.session_code === code);
+  if (!sess) return;
+  document.getElementById("tsDate").value = sess.date || "";
+  document.getElementById("tsStartTime").value = sess.start_time || "";
+  document.getElementById("tsOnTimeLimit").value = sess.on_time_limit_minutes || 15;
+  document.getElementById("tsLateLimit").value = sess.late_limit_minutes || 60;
+}
+
+function setStartTimeToNow() {
+  const now = new Date();
+  document.getElementById("tsDate").value = now.toISOString().slice(0, 10);
+  document.getElementById("tsStartTime").value = now.toTimeString().slice(0, 5);
+  showToast("Đã đặt ngày & giờ bắt đầu bằng thời điểm hiện tại. Nhấn Lưu để áp dụng!", "info");
+}
+
+async function saveTimeSettings(event) {
+  event.preventDefault();
+  const payload = {
+    session_code: document.getElementById("tsSessionSelect").value,
+    date: document.getElementById("tsDate").value,
+    start_time: document.getElementById("tsStartTime").value,
+    on_time_limit_minutes: Number(document.getElementById("tsOnTimeLimit").value || 15),
+    late_limit_minutes: Number(document.getElementById("tsLateLimit").value || 60),
+    default_on_time_limit_minutes: Number(document.getElementById("tsDefaultOnTime").value || 15),
+    default_late_limit_minutes: Number(document.getElementById("tsDefaultLate").value || 60),
+    capture_photo_enabled: document.getElementById("tsCapturePhoto").checked,
+  };
+  try {
+    const res = await apiFetch("/api/settings/time", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      showToast(res.error || "Không thể lưu cài đặt.", "danger");
+      return;
+    }
+    showToast(res.message, "success");
+    await loadTimeSettings();
+    loadSessions();
+    syncSystemStatus();
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function resetSelectedTimeSession() {
+  const code = document.getElementById("tsSessionSelect")?.value;
+  if (!code) return;
+  if (!confirm(`Xóa toàn bộ lượt điểm danh của buổi ${code} để điểm danh lại từ đầu?`)) return;
+  const res = await apiFetch(`/api/attendance/session/${encodeURIComponent(code)}/reset`, { method: "DELETE" });
+  if (res.ok) {
+    showToast(res.message, "success");
+    loadDashboard();
+    loadSessions();
+    loadHistory();
+  }
+}
+
+// ==========================================================================
+// TAB 5C: QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN (ADMIN / USER)
+// ==========================================================================
+async function loadUsers() {
+  const tbody = document.getElementById("usersTableBody");
+  if (!tbody) return;
+  try {
+    const data = await apiFetch("/api/users");
+    cachedUsers = data.users || [];
+    tbody.innerHTML = cachedUsers
+      .map(
+        (u) => `
+        <tr>
+          <td><code>${escapeHtml(u.username)}</code></td>
+          <td><strong>${escapeHtml(u.full_name)}</strong></td>
+          <td>${escapeHtml(u.department || "-")}</td>
+          <td><span class="badge ${u.role === "ADMIN" ? "on_time" : "info"}">${escapeHtml(u.role)}</span></td>
+          <td><span class="badge ${u.active ? "connected" : "invalid"}">${u.active ? "Đang hoạt động" : "Đang khóa"}</span></td>
+          <td style="font-size:12px;color:#64748b;">${escapeHtml(u.created_at || "")}</td>
+          <td class="text-right">
+            <div class="btn-group" style="justify-content:flex-end;">
+              <button class="btn btn-outline btn-sm" onclick="openEditUser('${escapeHtml(u.username)}')">Sửa / Đổi quyền</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleUserActive('${escapeHtml(u.username)}', ${!u.active})">${u.active ? "Khóa" : "Mở khóa"}</button>
+              ${
+                currentUser && u.username === currentUser.username
+                  ? ""
+                  : `<button class="btn btn-ghost-danger btn-sm" onclick="deleteUserAccount('${escapeHtml(u.username)}')">Xóa</button>`
+              }
+            </div>
+          </td>
+        </tr>`
+      )
+      .join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#dc2626;">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function openUserModal() {
+  document.getElementById("userModalTitle").textContent = "Tạo tài khoản mới";
+  document.getElementById("usrEditMode").value = "0";
+  document.getElementById("usrUsername").value = "";
+  document.getElementById("usrUsername").disabled = false;
+  document.getElementById("usrFullName").value = "";
+  document.getElementById("usrPassword").value = "";
+  document.getElementById("usrPassword").required = true;
+  document.getElementById("usrPassHint").textContent = "*";
+  document.getElementById("usrRole").value = "USER";
+  document.getElementById("usrDept").value = "Khoa Công nghệ thông tin";
+  openModal("userModal");
+}
+
+function openEditUser(username) {
+  const u = cachedUsers.find((x) => x.username === username);
+  if (!u) return;
+  document.getElementById("userModalTitle").textContent = `Cập nhật tài khoản: ${u.username}`;
+  document.getElementById("usrEditMode").value = "1";
+  document.getElementById("usrUsername").value = u.username;
+  document.getElementById("usrUsername").disabled = true;
+  document.getElementById("usrFullName").value = u.full_name;
+  document.getElementById("usrPassword").value = "";
+  document.getElementById("usrPassword").required = false;
+  document.getElementById("usrPassHint").textContent = "(để trống nếu không đổi)";
+  document.getElementById("usrRole").value = u.role;
+  document.getElementById("usrDept").value = u.department || "";
+  openModal("userModal");
+}
+
+async function saveUserAccount(event) {
+  event.preventDefault();
+  const isEdit = document.getElementById("usrEditMode").value === "1";
+  const username = document.getElementById("usrUsername").value.trim().toLowerCase();
+  const payload = {
+    username,
+    full_name: document.getElementById("usrFullName").value.trim(),
+    role: document.getElementById("usrRole").value,
+    department: document.getElementById("usrDept").value.trim(),
+  };
+  const pwd = document.getElementById("usrPassword").value;
+  if (pwd) payload.password = pwd;
+
+  try {
+    const url = isEdit ? `/api/users/${encodeURIComponent(username)}` : "/api/users";
+    const method = isEdit ? "PUT" : "POST";
+    const res = await apiFetch(url, { method, body: JSON.stringify(payload) });
+    if (!res.ok) {
+      showToast(res.error || "Không thể lưu tài khoản.", "danger");
+      return;
+    }
+    closeModal("userModal");
+    showToast(isEdit ? `Đã cập nhật tài khoản ${username}.` : `Đã tạo tài khoản ${username} (${payload.role}).`, "success");
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function toggleUserActive(username, nextActive) {
+  try {
+    const res = await apiFetch(`/api/users/${encodeURIComponent(username)}`, {
+      method: "PUT",
+      body: JSON.stringify({ active: nextActive }),
+    });
+    if (!res.ok) {
+      showToast(res.error || "Không thể thay đổi trạng thái.", "danger");
+      return;
+    }
+    showToast(nextActive ? `Đã mở khóa tài khoản ${username}.` : `Đã khóa tài khoản ${username}.`, "info");
+    loadUsers();
+  } catch (err) {
+    showToast(err.message, "danger");
+  }
+}
+
+async function deleteUserAccount(username) {
+  if (!confirm(`Xóa vĩnh viễn tài khoản '${username}'?`)) return;
+  try {
+    const res = await apiFetch(`/api/users/${encodeURIComponent(username)}`, { method: "DELETE" });
+    if (res.ok) {
+      showToast(`Đã xóa tài khoản ${username}.`, "info");
+      loadUsers();
+    } else {
+      showToast(res.error || "Không thể xóa tài khoản.", "danger");
+    }
   } catch (err) {
     showToast(err.message, "danger");
   }
