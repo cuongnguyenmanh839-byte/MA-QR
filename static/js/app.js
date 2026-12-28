@@ -147,8 +147,21 @@ function initNavigation() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       switchTab(btn.dataset.tab);
+      if (window.innerWidth <= 1024) {
+        document.querySelector(".app-shell")?.classList.remove("sidebar-open");
+      }
     });
   });
+}
+
+function toggleSidebar() {
+  const shell = document.querySelector(".app-shell");
+  if (!shell) return;
+  if (window.innerWidth <= 1024) {
+    shell.classList.toggle("sidebar-open");
+  } else {
+    shell.classList.toggle("sidebar-collapsed");
+  }
 }
 
 function switchTab(tabId) {

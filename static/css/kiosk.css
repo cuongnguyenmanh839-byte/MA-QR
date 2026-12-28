@@ -676,9 +676,23 @@ body {
   flex-shrink: 0;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1366px) {
+  .kiosk-header { padding: 10px 16px; }
+  .kh-title { font-size: 15px; }
+  .kh-school { font-size: 10px; }
+  .kh-pill { font-size: 11px; padding: 5px 9px; }
+  .kh-clock { font-size: 14px; padding: 5px 9px; }
+  .kiosk-session-bar { padding: 8px 16px; }
+  .kiosk-main { padding: 12px 16px; gap: 14px; }
+  .krc-body { grid-template-columns: 124px 1fr; gap: 12px; }
+  .krc-photo-box { width: 124px; height: 124px; }
+  .krc-details h2 { font-size: 18px; }
+}
+
+@media (max-width: 1024px) {
   body { overflow: auto; height: auto; }
   .kiosk-shell { height: auto; }
+  .kiosk-header { flex-wrap: wrap; }
   .kiosk-main { grid-template-columns: 1fr; }
-  .camera-frame-wrap { min-height: 360px; }
+  .camera-frame-wrap { min-height: 320px; }
 }
