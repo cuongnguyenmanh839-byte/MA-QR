@@ -152,6 +152,18 @@ body {
 }
 .kh-back-btn:hover { background: #e6f2fc; }
 
+.kh-exit-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(254, 202, 202, 0.55);
+  background: rgba(220, 38, 38, 0.88);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kh-exit-btn:hover { background: #b91c1c; }
+
 /* SESSION BAR */
 .kiosk-session-bar {
   background: var(--surface);
@@ -575,33 +587,34 @@ body {
 /* UNO STRIP */
 .kiosk-uno-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }
 
 .ku-bulb {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 10px 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 12.5px;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--muted);
 }
 
 .ku-dot {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   background: #cbd5e1;
   transition: all 0.2s ease;
 }
 
 .ku-bulb.active .ku-dot.green { background: #22c55e; box-shadow: 0 0 12px #22c55e; }
+.ku-bulb.active .ku-dot.yellow { background: #f59e0b; box-shadow: 0 0 12px #f59e0b; }
 .ku-bulb.active .ku-dot.red { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
 .ku-bulb.active .ku-dot.buzzer { background: var(--ictu-blue); box-shadow: 0 0 12px var(--ictu-blue); }
 

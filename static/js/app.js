@@ -406,9 +406,11 @@ function renderArduinoWidgets(uno) {
   const hw = uno.hardware_state || {};
   [
     ["scanLedGreen", hw.led_green],
+    ["scanLedYellow", hw.led_yellow],
     ["scanLedRed", hw.led_red],
     ["scanBuzzer", hw.buzzer],
     ["hwLedGreen", hw.led_green],
+    ["hwLedYellow", hw.led_yellow],
     ["hwLedRed", hw.led_red],
     ["hwBuzzer", hw.buzzer],
   ].forEach(([id, isOn]) => {

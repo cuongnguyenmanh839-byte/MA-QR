@@ -28,6 +28,7 @@ class ArduinoSerialController:
         "DUPLICATE",
         "INVALID",
         "TEST_GREEN",
+        "TEST_YELLOW",
         "TEST_RED",
         "TEST_BUZZER",
         "OFF",
@@ -61,9 +62,10 @@ class ArduinoSerialController:
         self.detected_ports_count: int = 0
         self._last_auto_attempt_ports: set[str] = set()
 
-        # Trạng thái hiển thị phần cứng (LED Xanh, LED Đỏ, Còi)
+        # Trạng thái hiển thị phần cứng (LED Xanh D7, LED Vàng D6, LED Đỏ D5, Còi D4)
         self.hardware_state: Dict[str, Any] = {
             "led_green": False,
+            "led_yellow": False,
             "led_red": False,
             "buzzer": False,
             "last_command": "OFF",
@@ -330,24 +332,27 @@ class ArduinoSerialController:
 
     def _update_visual_state(self, command: str, response: str) -> None:
         mapping = {
-            "ON_TIME": (True, False, True, "Đúng giờ: LED Xanh sáng + 1 bíp ngắn"),
-            "LATE": (True, True, True, "Đi muộn: LED Xanh & Đỏ nhấp nháy + 2 bíp"),
-            "DUPLICATE": (False, True, True, "Đã điểm danh: LED Đỏ nhấp nháy + 2 bíp ngắn"),
-            "INVALID": (False, True, True, "Không hợp lệ: LED Đỏ sáng dài + còi cảnh báo"),
-            "TEST_GREEN": (True, False, True, "Kiểm tra: LED Xanh sáng + 1 bíp"),
-            "TEST_RED": (False, True, True, "Kiểm tra: LED Đỏ sáng + 1 bíp"),
-            "TEST_BUZZER": (False, False, True, "Kiểm tra: Còi Buzzer phát 2 âm thanh"),
-            "OFF": (False, False, False, "Đã tắt toàn bộ LED & Còi"),
+            "ON_TIME": (True, False, False, True, "Đúng giờ: LED Xanh (D7) sáng + 1 bíp ngắn"),
+            "LATE": (False, True, False, True, "Đi muộn: LED Vàng (D6) sáng + 2 bíp"),
+            "DUPLICATE": (False, True, True, True, "Đã điểm danh: LED Vàng & Đỏ nhấp nháy + 2 bíp ngắn"),
+            "INVALID": (False, False, True, True, "Không hợp lệ: LED Đỏ (D5) sáng dài + còi cảnh báo"),
+            "TEST_GREEN": (True, False, False, True, "Kiểm tra: LED Xanh (D7) sáng + 1 bíp"),
+            "TEST_YELLOW": (False, True, False, True, "Kiểm tra: LED Vàng (D6) sáng + 1 bíp"),
+            "TEST_RED": (False, False, True, True, "Kiểm tra: LED Đỏ (D5) sáng + 1 bíp"),
+            "TEST_BUZZER": (False, False, False, True, "Kiểm tra: Còi Buzzer (D4) phát 2 âm thanh"),
+            "OFF": (False, False, False, False, "Đã tắt toàn bộ LED & Còi"),
             "PING": (
                 self.hardware_state["led_green"],
+                self.hardware_state.get("led_yellow", False),
                 self.hardware_state["led_red"],
                 self.hardware_state["buzzer"],
                 "Đã kiểm tra kết nối Arduino Uno (PING)",
             ),
         }
-        green, red, buzzer, label = mapping.get(command, (False, False, False, command))
+        green, yellow, red, buzzer, label = mapping.get(command, (False, False, False, False, command))
         self.hardware_state = {
             "led_green": green,
+            "led_yellow": yellow,
             "led_red": red,
             "buzzer": buzzer,
             "last_command": command,
@@ -424,9 +429,10 @@ class ArduinoSerialController:
                 "detected_ports_count": self.detected_ports_count,
                 "hardware_state": dict(self.hardware_state),
                 "pins": {
-                    "led_green": "D8",
-                    "led_red": "D9",
-                    "buzzer": "D10",
+                    "led_green": "D7",
+                    "led_yellow": "D6",
+                    "led_red": "D5",
+                    "buzzer": "D4",
                 },
                 "logs": list(self._logs),
             }

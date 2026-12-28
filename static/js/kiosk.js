@@ -104,9 +104,10 @@ function updateUnoIndicators(uno) {
     : "Uno: Mô phỏng";
 
   const hw = uno.hardware_state || {};
-  document.getElementById("kioskLedGreen").classList.toggle("active", Boolean(hw.led_green));
-  document.getElementById("kioskLedRed").classList.toggle("active", Boolean(hw.led_red));
-  document.getElementById("kioskBuzzer").classList.toggle("active", Boolean(hw.buzzer));
+  document.getElementById("kioskLedGreen")?.classList.toggle("active", Boolean(hw.led_green));
+  document.getElementById("kioskLedYellow")?.classList.toggle("active", Boolean(hw.led_yellow));
+  document.getElementById("kioskLedRed")?.classList.toggle("active", Boolean(hw.led_red));
+  document.getElementById("kioskBuzzer")?.classList.toggle("active", Boolean(hw.buzzer));
 }
 
 function connectSseSync() {
@@ -386,6 +387,19 @@ function toggleFullscreen() {
     document.documentElement.requestFullscreen?.();
   } else {
     document.exitFullscreen?.();
+  }
+}
+
+async function exitKioskToDesktop() {
+  if (!confirm("Thoát giao diện toàn màn hình Kiosk để quay về màn hình Desktop Raspberry Pi?")) return;
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen?.();
+    }
+    await fetch("/api/kiosk/exit-pi", { method: "POST" });
+    window.close();
+  } catch (_) {
+    window.location.href = "/";
   }
 }
 

@@ -335,17 +335,21 @@
                 <div class="hw-indicators">
                   <div class="hw-bulb" id="scanLedGreen">
                     <div class="bulb-circle green"></div>
-                    <span>LED Xanh (D8)</span>
+                    <span>Xanh (D7)</span>
+                  </div>
+                  <div class="hw-bulb" id="scanLedYellow">
+                    <div class="bulb-circle yellow"></div>
+                    <span>Vàng (D6)</span>
                   </div>
                   <div class="hw-bulb" id="scanLedRed">
                     <div class="bulb-circle red"></div>
-                    <span>LED Đỏ (D9)</span>
+                    <span>Đỏ (D5)</span>
                   </div>
                   <div class="hw-bulb" id="scanBuzzer">
                     <div class="bulb-circle buzzer">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                     </div>
-                    <span>Còi Buzzer (D10)</span>
+                    <span>Còi (D4)</span>
                   </div>
                 </div>
                 <div class="hw-signal-caption" id="scannerSignalCaption">Chờ tín hiệu điểm danh</div>
@@ -755,8 +759,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3>Kiểm tra LED Xanh, LED Đỏ &amp; Còi Buzzer</h3>
-                  <p class="card-sub">Gửi lệnh trực tiếp tới Arduino Uno (hoặc mô phỏng trực quan khi chưa cắm mạch)</p>
+                  <h3>Kiểm tra LED Xanh, LED Vàng, LED Đỏ &amp; Còi Buzzer</h3>
+                  <p class="card-sub">Gửi lệnh trực tiếp tới Arduino Uno (D7: Xanh • D6: Vàng • D5: Đỏ • D4: Còi)</p>
                 </div>
               </div>
 
@@ -764,19 +768,24 @@
                 <div class="hw-bulb" id="hwLedGreen">
                   <div class="bulb-circle green"></div>
                   <strong>LED Xanh</strong>
-                  <small>Chân D8 (Đúng giờ)</small>
+                  <small>Chân D7 (Đúng giờ)</small>
+                </div>
+                <div class="hw-bulb" id="hwLedYellow">
+                  <div class="bulb-circle yellow"></div>
+                  <strong>LED Vàng</strong>
+                  <small>Chân D6 (Đi muộn)</small>
                 </div>
                 <div class="hw-bulb" id="hwLedRed">
                   <div class="bulb-circle red"></div>
                   <strong>LED Đỏ</strong>
-                  <small>Chân D9 (Muộn / Lỗi)</small>
+                  <small>Chân D5 (Lỗi / Sai)</small>
                 </div>
                 <div class="hw-bulb" id="hwBuzzer">
                   <div class="bulb-circle buzzer">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
                   </div>
                   <strong>Còi Buzzer</strong>
-                  <small>Chân D10 (Âm báo)</small>
+                  <small>Chân D4 (Âm báo)</small>
                 </div>
               </div>
               <div class="hw-signal-caption" id="hwSignalCaption">Chờ tín hiệu điều khiển</div>
@@ -785,9 +794,10 @@
                 <button class="btn btn-success btn-sm" onclick="sendHardwareCommand('ON_TIME')">Tín hiệu Đúng giờ</button>
                 <button class="btn btn-warning btn-sm" onclick="sendHardwareCommand('LATE')">Tín hiệu Đi muộn</button>
                 <button class="btn btn-danger btn-sm" onclick="sendHardwareCommand('INVALID')">Tín hiệu Không hợp lệ</button>
-                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_GREEN')">Test LED Xanh</button>
-                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_RED')">Test LED Đỏ</button>
-                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_BUZZER')">Test Còi Buzzer</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_GREEN')">Test LED Xanh (D7)</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_YELLOW')">Test LED Vàng (D6)</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_RED')">Test LED Đỏ (D5)</button>
+                <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('TEST_BUZZER')">Test Còi Buzzer (D4)</button>
                 <button class="btn btn-outline btn-sm" onclick="sendHardwareCommand('OFF')">Tắt tất cả</button>
               </div>
             </div>
@@ -811,9 +821,10 @@
                     </tr>
                   </thead>
                   <tbody>
-                    <tr><td><strong>LED Xanh lá</strong></td><td><code>D8</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
-                    <tr><td><strong>LED Đỏ</strong></td><td><code>D9</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
-                    <tr><td><strong>Còi Buzzer 5V</strong></td><td><code>D10</code> &amp; <code>GND</code></td><td>Chân (+) nối D10, chân (-) nối GND (Passive/Active)</td></tr>
+                    <tr><td><strong>LED Xanh lá</strong></td><td><code>D7</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
+                    <tr><td><strong>LED Vàng</strong></td><td><code>D6</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
+                    <tr><td><strong>LED Đỏ</strong></td><td><code>D5</code> &amp; <code>GND</code></td><td>Nối tiếp điện trở hạn dòng 220Ω vào cực Anode (+)</td></tr>
+                    <tr><td><strong>Còi Buzzer 5V</strong></td><td><code>D4</code> &amp; <code>GND</code></td><td>Chân (+) nối D4, chân (-) nối GND (Passive/Active)</td></tr>
                     <tr><td><strong>Kết nối máy tính</strong></td><td>Cổng <code>USB-B</code></td><td>Giao tiếp Serial 9600 bps (tự động nhận diện cổng COM)</td></tr>
                   </tbody>
                 </table>

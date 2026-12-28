@@ -44,6 +44,7 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
         <a href="/" class="kh-back-btn">Quản trị Web</a>
+        <button class="kh-exit-btn" onclick="exitKioskToDesktop()" title="Thoát chế độ toàn màn hình Kiosk để quay lại màn hình Desktop Raspberry Pi">Thoát Desktop</button>
       </div>
     </header>
 
@@ -133,15 +134,19 @@
         <div class="kiosk-uno-strip">
           <div class="ku-bulb" id="kioskLedGreen">
             <span class="ku-dot green"></span>
-            <span>LED Xanh (D8)</span>
+            <span>Xanh (D7)</span>
+          </div>
+          <div class="ku-bulb" id="kioskLedYellow">
+            <span class="ku-dot yellow"></span>
+            <span>Vàng (D6)</span>
           </div>
           <div class="ku-bulb" id="kioskLedRed">
             <span class="ku-dot red"></span>
-            <span>LED Đỏ (D9)</span>
+            <span>Đỏ (D5)</span>
           </div>
           <div class="ku-bulb" id="kioskBuzzer">
             <span class="ku-dot buzzer"></span>
-            <span>Còi Buzzer (D10)</span>
+            <span>Còi (D4)</span>
           </div>
         </div>
 

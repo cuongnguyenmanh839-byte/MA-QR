@@ -452,6 +452,20 @@ def launch_pi_kiosk_screen():
         return jsonify({"ok": False, "error": f"Không thể mở trình duyệt trên Pi: {exc}"}), 500
 
 
+@app.route("/api/kiosk/exit-pi", methods=["POST"])
+def exit_pi_kiosk_screen():
+    """Thoát khỏi trình duyệt Kiosk toàn màn hình để quay lại màn hình Desktop Raspberry Pi."""
+    try:
+        subprocess.Popen(
+            ["bash", "-c", "pkill -f 'chromium.*--kiosk' || pkill -f 'chromium.*5000/kiosk' || true"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return jsonify({"ok": True, "message": "Đã đóng màn hình Kiosk và quay về Desktop Raspberry Pi."})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+
+
 @app.route("/api/database/reconnect", methods=["POST"])
 def database_reconnect():
     data = request.get_json(silent=True) or {}
